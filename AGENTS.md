@@ -2,6 +2,8 @@
 
 For every requested change in this repository:
 
+- Keep changes within repository files; do not modify global agent skills unless the user explicitly asks.
+
 1. Increment the patch component in `VERSION` unless the user specifies a different version bump.
 2. If skill instructions or supporting assets changed, rebuild `dist/slides.SKILL` with `scripts/package-claude-skill.ps1` before release.
 3. Run the relevant validation and inspect the working tree. Keep unrelated user changes out of the commit.

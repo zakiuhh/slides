@@ -194,6 +194,20 @@ Unless the user requests a static deck, every presentation must include both a s
 
 If images were provided, the approved storyboard already incorporates them from Step 1.3. If not, CSS-generated visuals (gradients, shapes, patterns) provide visual interest — this is a fully supported first-class path.
 
+### Interactive elements (when they add value)
+
+Add controls when they help the audience navigate, explore, compare, practice, or take a useful next step. Do not add interactions just for decoration. Examples include:
+
+- Themed buttons and calls to action with working links to relevant resources, or actions that jump to another slide or section.
+- Tabs, expandable details, image hotspots, data filters, comparison toggles, and short knowledge checks when they make the content easier to understand.
+- Navigation and playback controls that fit the deck's existing presentation flow.
+
+Treat controls as part of the selected theme's component grammar: match its typography, palette, shapes, spacing, icon style, and motion. Give interactive controls clear hover, focus, active, selected, and disabled states as applicable. Never rely on hover alone; interactions must also work with touch and keyboard.
+
+Use semantic links for navigation and buttons for in-page actions. Make every control do what its label promises; do not create decorative or nonfunctional buttons. Use only URLs supplied by the user or verified from a trusted source—never invent destinations. Give controls accessible names, visible keyboard focus, and appropriate ARIA state for expandable or selectable content. Avoid conflicts between control shortcuts and the deck's slide-navigation keys.
+
+Keep interactions inside the fixed 1920×1080 stage without causing reflow, overflow, or overlap. Make controls easy to identify and operate after the stage scales down, and avoid hover-only or precision-only interactions. Respect reduced-motion preferences. During final QA, test each control with mouse, keyboard, and touch-sized viewport where applicable, and verify all links and state changes work.
+
 Apply the user's density choice throughout the deck:
 
 - **Low density / speaker-led:** Use more slides with fewer ideas per slide. Favor large headings, short phrases, visual metaphors, section beats, quote/statement slides, and presenter-friendly pacing.

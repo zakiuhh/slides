@@ -40,6 +40,7 @@ required.
 - **A reading deck** with more context, comparisons, tables, and explanatory detail
 - **A web version of a PowerPoint** that preserves extracted text, images, and speaker notes for the redesign process
 - **An improvement pass** on an existing HTML presentation, including layout and overflow fixes
+- **Interactive moments** such as theme-matched buttons, links, navigation, tabs, or expandable details when they help the audience
 - **A shareable deliverable** as a browser-ready HTML file, PDF, or reviewed screenshot set
 
 The generated deck is a single HTML file with inline CSS and JavaScript. It runs
@@ -56,8 +57,9 @@ whole instead of reflowing the layout on smaller screens.
 3. **Select a visual direction.** The agent chooses one fitting theme or design
    system from the approved brief, honoring any style or brand rules you named.
 4. **Build the deck.** Carry the approved story and selected style across opening,
-   section, content, data, quote, and closing slides. Add a separate speaker-notes
-   companion when requested.
+   section, content, data, quote, and closing slides. Add functional, theme-matched
+   buttons or interactions where useful, plus a separate speaker-notes companion
+   when requested.
 5. **Review and refine.** Inspect screenshots and motion for clipping, overlap,
    weak hierarchy, accessibility, and browser errors. Make focused revisions,
    preserving approved story and style choices unless asked to change them.
@@ -405,7 +407,7 @@ top-level directory, ready to upload in Claude Chat.
 
 | Path | Why it exists |
 | --- | --- |
-| `SKILL.md` | Workflow, design rules, and fixed-stage requirements |
+| `SKILL.md` | Workflow, design rules, fixed-stage and interaction requirements |
 | `VERSION` | Semantic version used by the automatic GitHub release workflow |
 | `.github/workflows/release.yml` | Creates a versioned release and attaches `dist/slides.SKILL` |
 | `STYLE_PRESETS.md` | 24 curated style directions |

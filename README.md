@@ -43,11 +43,12 @@ whole instead of reflowing the layout on smaller screens.
 ## The workflow
 
 1. **Set the brief.** Clarify the audience, purpose, length, and whether slides
-   are meant for a live talk or for reading later.
+   are meant for a live talk or for reading later. Share a logo, brand guide,
+   approved fonts, or colors if you have them; these are optional.
 2. **Approve the storyboard.** Review a slide-by-slide plan with each slide's
    purpose, takeaway, and any planned image. Request changes before design begins.
 3. **Select a visual direction.** The agent chooses one fitting theme or design
-   system from the approved brief, honoring any style you named.
+   system from the approved brief, honoring any style or brand rules you named.
 4. **Build the deck.** Carry the approved story and selected style across opening,
    section, content, data, quote, and closing slides. Add a separate speaker-notes
    companion when requested.
@@ -61,9 +62,10 @@ whole instead of reflowing the layout on smaller screens.
 
 ```text
 Use Slides to make a 10-slide product launch deck for a live audience.
-The audience is design-conscious founders. First show me a slide-by-slide
-storyboard and wait for my approval. Then choose a fitting visual direction and
-build the full deck. Don't generate theme-preview options unless I ask for them.
+The audience is design-conscious founders. Use any brand assets or guidelines
+I provide. First show me a slide-by-slide storyboard and wait for my approval.
+Then choose a fitting visual direction and build the full deck. Don't generate
+theme-preview options unless I ask for them.
 ```
 
 Other useful starts:
@@ -113,8 +115,9 @@ and it should be about [NUMBER] slides. This is a [LIVE TALK / READING DECK].
 
 Follow the skill's content discovery process. First show me a slide-by-slide
 storyboard with each slide's purpose and takeaway, and wait for my approval.
-Then choose one visual direction that fits the brief and build the deck directly.
-Don't generate theme-preview options unless I ask for them. Deliver a browser-ready HTML file. If
+Use any brand assets or guidelines I provide. Then choose one visual direction
+that fits the brief and build the deck directly. Don't generate theme-preview
+options unless I ask for them. Deliver a browser-ready HTML file. If
 you cannot open the repository from this chat, tell me and ask me to attach
 SKILL.md and the supporting files rather than guessing what they say.
 ```
@@ -129,11 +132,12 @@ load the supporting files it references when needed. If you cannot access the
 repository directly, ask me for the relevant files.
 
 Create a presentation about [TOPIC] for [AUDIENCE], for [PURPOSE], with about
-[NUMBER] slides. This is a [LIVE TALK / READING DECK]. Ask me the skill's
-content-discovery questions, then propose a slide-by-slide storyboard and wait
-for my approval. Choose a visual direction that fits the approved brief, then
-build the full deck without a theme-preview selection round. Save the finished
-HTML and its assets in ./slides-output/.
+[NUMBER] slides. This is a [LIVE TALK / READING DECK]. Use any brand assets or
+guidelines I provide. Ask me the skill's content-discovery questions, then
+propose a slide-by-slide storyboard and wait for my approval. Choose a visual
+direction that fits the approved brief, then build the full deck without a
+theme-preview selection round. Save the finished HTML and its assets in
+./slides-output/.
 ```
 
 Other coding agents can follow the same link-first approach: give them the
@@ -377,7 +381,11 @@ Pushing to `main` does **not** publish a release. When you want to publish,
 open **Actions → Release Slides Skill → Run workflow** on `main`. The manual run
 reads the semantic version from [`VERSION`](VERSION), rebuilds
 [`dist/slides.SKILL`](dist/slides.SKILL) from the canonical skill files, creates
-a `v<VERSION>` GitHub Release, and attaches the package.
+a `v<VERSION>` GitHub Release, and attaches the package. Before publishing,
+[`scripts/validate-release.py`](scripts/validate-release.py) checks that the
+version is newer than the latest release, required sources exist, the ZIP paths
+are safe, and every packaged file matches its source. Any failed check stops the
+release.
 
 For each change, bump `VERSION` (patch by default), then commit and push to
 `main`. The release description lists each commit since the previous published
@@ -401,7 +409,7 @@ top-level directory, ready to upload in Claude Chat.
 | `animation-patterns.md` | Transition catalog and entrance recipes, including complex motion and reduced-motion fallbacks |
 | `assets/theme-screenshots/` | Local preview images used in this README |
 | `dist/slides.SKILL` | Claude Chat upload package and automatic GitHub release asset |
-| `scripts/` | PPTX extraction, PDF export, deployment, visual QA, packaging, and maintenance tools |
+| `scripts/` | PPTX extraction, PDF export, deployment, visual QA, release validation, packaging, and maintenance tools |
 | `plugins/frontend-slides/` | Packaged Claude Code skill assets |
 
 ## Credits

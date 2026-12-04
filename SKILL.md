@@ -114,7 +114,18 @@ Remember the user's density choice. It affects slide count, typography scale, am
 
 For a live-talk deck, capture the target talk duration if the user provides one. Ask whether they want a separate speaker-notes and timing companion only if they have not already stated a preference; do not add another required discovery question for reading-first decks.
 
-If user has content, ask them to share it.
+If user has content, ask them to share it. If they have a logo, brand guide, approved fonts, or palette, invite them to share those too—but do not make brand assets a prerequisite.
+
+### Optional brand-kit intake
+
+When the user supplies brand materials, inspect them before choosing the visual direction:
+
+- Extract the usable logo, approved colors, font names/files, clear-space or placement rules, and any explicit do/don't guidance.
+- Treat explicit brand constraints as stronger than inferred style preferences. Keep the brand recognizable without forcing the same logo or mark onto every slide.
+- Preserve logo proportions and use the provided files rather than recreating a logo. If a required font is unavailable, say so and choose a close, clearly identified fallback.
+- Maintain readable contrast and accessible text even when brand colors are low-contrast; use a suitable brand-approved variant or neutral surface where needed.
+- Ask a concise question only when brand instructions conflict or a required asset is ambiguous. Otherwise continue without another approval gate.
+- Do not invent brand colors, typography rules, or logo variants. If no kit is provided, proceed with a context-led visual direction as usual.
 
 ### Step 1.2: Image Evaluation (if images provided)
 
@@ -156,7 +167,7 @@ After storyboard approval, choose one visual system that best serves the deck. P
 ### Selection process
 
 1. **Honor explicit direction.** If the user names a preset, template, brand, or visual reference, use it as the primary direction.
-2. **Read the brief.** Consider audience, purpose, speaking/reading density, subject matter, supplied images or brand assets, and the storyboard's slide roles.
+2. **Read the brief and brand kit.** Consider audience, purpose, speaking/reading density, subject matter, supplied images, any explicit brand rules, and the storyboard's slide roles.
 3. **Choose one fitting system.** Consult [STYLE_PRESETS.md](STYLE_PRESETS.md) and, when useful, the compact [bold-template-pack/selection-index.json](bold-template-pack/selection-index.json). Match mood, tone, formality, density, and suitability; treat `best_for` and `avoid_for` as guidance, not hard rules.
 4. **Use custom design only when it fits better.** If the library has no strong match, create a context-specific design system following the Design Aesthetics section. Do not force a template or use generic decorative effects.
 5. **Explain briefly, then proceed.** Tell the user the chosen direction and the reason in a sentence, but do not pause for style approval. The user can still request a change at any point.

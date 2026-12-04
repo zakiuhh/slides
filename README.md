@@ -1,6 +1,12 @@
-# Slides
+<p align="center">
+  <img src="assets/logo/logo.png" alt="Slides logo" width="140">
+</p>
 
-**A visual-first skill for making browser-ready presentations.**
+<h1 align="center">Slides</h1>
+
+<p align="center"><strong>A visual-first skill for making browser-ready presentations.</strong></p>
+
+---
 
 Slides helps a coding agent turn a brief, rough notes, or an existing PowerPoint
 into a designed HTML deck. The agent chooses a visual system that fits the content

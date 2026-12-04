@@ -373,13 +373,16 @@ This writes `dist/slides.SKILL` with ZIP-safe forward-slash paths.
 
 ## Automated releases
 
-Pushing to `main` runs [`.github/workflows/release.yml`](.github/workflows/release.yml).
-The workflow reads the semantic version from [`VERSION`](VERSION), rebuilds
+Pushing to `main` does **not** publish a release. When you want to publish,
+open **Actions → Release Slides Skill → Run workflow** on `main`. The manual run
+reads the semantic version from [`VERSION`](VERSION), rebuilds
 [`dist/slides.SKILL`](dist/slides.SKILL) from the canonical skill files, creates
-a `v<VERSION>` GitHub Release with generated notes, and attaches the package.
-For each change you want released, bump `VERSION` (patch by default), then
-commit and push to `main`. Pushes using a version that already has a release are
-skipped. The workflow also supports a manual run from GitHub Actions.
+a `v<VERSION>` GitHub Release, and attaches the package.
+
+For each change, bump `VERSION` (patch by default), then commit and push to
+`main`. The release description lists each commit since the previous published
+release as a linked commit subject; the initial release lists all commits. If
+that version already has a release, the workflow skips it.
 
 The `.SKILL` asset is a ZIP-formatted Claude skill package with `slides/` as its
 top-level directory, ready to upload in Claude Chat.

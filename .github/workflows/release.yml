@@ -1,9 +1,6 @@
 name: Release Slides Skill
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -20,6 +17,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Build Claude Chat skill archive
         shell: bash
@@ -56,7 +55,25 @@ jobs:
             exit 0
           fi
 
+          PREVIOUS_TAG="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          NOTES_FILE="$(mktemp)"
+          if [[ -n "$PREVIOUS_TAG" ]]; then
+            if ! git rev-parse --verify "refs/tags/$PREVIOUS_TAG^{commit}" >/dev/null 2>&1; then
+              git fetch --no-tags origin "refs/tags/$PREVIOUS_TAG:refs/tags/$PREVIOUS_TAG"
+            fi
+            RANGE="$PREVIOUS_TAG..$GITHUB_SHA"
+            printf '## Commits since [%s](https://github.com/%s/releases/tag/%s)\n\n' \
+              "$PREVIOUS_TAG" "$GITHUB_REPOSITORY" "$PREVIOUS_TAG" > "$NOTES_FILE"
+          else
+            RANGE="$GITHUB_SHA"
+            printf '## Commits included in this release\n\n' > "$NOTES_FILE"
+          fi
+
+          git log --reverse "$RANGE" \
+            --format="- %s ([%h](https://github.com/${GITHUB_REPOSITORY}/commit/%H))" \
+            >> "$NOTES_FILE"
+
           gh release create "$TAG" "$PACKAGE" \
             --title "Slides $TAG" \
-            --generate-notes \
+            --notes-file "$NOTES_FILE" \
             --target "$GITHUB_SHA"

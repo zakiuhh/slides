@@ -1,6 +1,74 @@
+# Operating system and editor leftovers
 .DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Local agent/editor state
 .claude-design/
+.claude/settings.local.json
+.idea/
+
+# Dependencies, environments, and caches
 node_modules/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.cache/
+
+# Generated QA, test, and coverage output
 .frontend-slides-qa/
+playwright-report/
+playwright/.cache/
+test-results/
+blob-report/
+coverage/
+htmlcov/
+.coverage
+.coverage.*
+*.lcov
+junit.xml
+*.junit.xml
+
+# Local deployment/build output
 .vercel/
+dist/slides/
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.temp
+
+# Local environment and credential files
+.env
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+.npmrc
+!.npmrc.example
+.pypirc
+.netrc
+credentials.json
+credentials.*.json
+secrets.json
+secrets.*.json
+*-credentials.*
+*-secret.*
+
+# Private keys and keystores
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*

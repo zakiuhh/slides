@@ -10,9 +10,9 @@ Create zero-dependency, animation-rich HTML presentations that run entirely in t
 ## Core Principles
 
 1. **Zero Dependencies** — Single HTML files with inline CSS/JS. No npm, no build tools.
-2. **Show, Don't Tell** — Generate visual previews, not abstract choices. People discover what they want by seeing it.
+2. **Design from context** — Choose a cohesive visual direction from the brief, audience, content, and supplied assets. Do not add a generated-preview selection step by default.
 3. **Distinctive Design** — No generic "AI slop." Every presentation must feel custom-crafted.
-4. **Progressive Disclosure** — Read lightweight style indexes first. For bold templates, use small preview cards for style previews and load the full `design.md` only after the user picks that template.
+4. **Progressive Disclosure** — Read lightweight style indexes first. For bold templates, choose one fitting candidate from metadata, then load only that candidate's full `design.md` before generating.
 5. **Fixed 16:9 Stage (NON-NEGOTIABLE)** — Every deck uses a 1920×1080 slide canvas scaled as a whole to the viewport. Slides must stay 16:9 on every screen, including phones. Do not reflow slide content to fit the device.
 
 ## Design Aesthetics
@@ -33,7 +33,7 @@ Avoid generic AI-generated aesthetics:
 - Predictable layouts and component patterns
 - Cookie-cutter design that lacks context-specific character
 
-**Theme distinctiveness check:** A theme must be more than a palette and font pairing. Give it a recognizable composition and information hierarchy that works across title, content, data, and closing slides. Use signature motifs only when they reinforce the subject or help organize information; avoid stacking decorative shorthand like gratuitous glow, particles, scan lines, glitch effects, or orbit graphics. When two themes share a mood or palette, make their layouts clearly different. Before showing a preview, check that it reads as a coherent presentation slide—not a moodboard of effects.
+**Theme distinctiveness check:** A theme must be more than a palette and font pairing. Give it a recognizable composition and information hierarchy that works across title, content, data, and closing slides. Use signature motifs only when they reinforce the subject or help organize information; avoid stacking decorative shorthand like gratuitous glow, particles, scan lines, glitch effects, or orbit graphics. When two themes share a mood or palette, make their layouts clearly different. Before building, ensure the chosen direction can carry a coherent deck—not just a striking cover.
 
 Interpret creatively and make unexpected choices that feel genuinely designed for the context. Vary between light and dark themes, different fonts, different aesthetics. You still tend to converge on common choices (Space Grotesk, for example) across generations. Avoid this: it is critical that you think outside the box!
 
@@ -47,7 +47,7 @@ These invariants apply to EVERY slide in EVERY presentation:
 - Do not use responsive breakpoints to rearrange slide content for phones.
 - Use fixed internal slide measurements at the 1920×1080 design size.
 - Slide visibility must be controlled by `.active` / `.visible` using `visibility`, `opacity`, and `pointer-events` from `viewport-base.css`. Do not use `display: none` / `display: block` for slide switching; later layout classes such as `.slide-content { display: flex; }` can override them and make every slide visible at once.
-- Use `clamp()` only for non-slide UI outside the stage, or for small fallback previews where a full stage is impractical.
+- Use `clamp()` only for non-slide UI outside the stage.
 - Include `prefers-reduced-motion` support; reduced-motion settings must effectively disable nonessential transitions and animations.
 - Unless the user requests no motion, include a consistent slide transition plus purposeful entrance reveals; use `.active` / `.visible` state changes so transitions remain compatible with the fixed-stage controller.
 - Never negate CSS functions directly (`-clamp()`, `-min()`, `-max()` are silently ignored) — use `calc(-1 * clamp(...))` instead
@@ -128,11 +128,11 @@ If user provides an image folder:
 4. **Co-design the outline** — Curated images inform slide structure alongside text. This is NOT "plan slides then add images" — design around both from the start (e.g., 3 screenshots → 3 feature slides, 1 logo → title/closing slide)
 5. Carry usable image candidates and their proposed roles into Step 1.3. Do not ask for a separate outline confirmation here; Step 1.3 is the single storyboard approval gate.
 
-**Logo in previews:** If a usable logo was identified, embed it (base64) into each style preview in Phase 2 — the user sees their brand styled three different ways.
+**Logo use:** If a usable logo was identified, include it in the full deck's opening and other appropriate brand moments. Do not create separate style previews just to show logo treatments.
 
-### Step 1.3: Storyboard Approval (required before style previews)
+### Step 1.3: Storyboard Approval (required before design)
 
-Before generating style previews, propose a concise slide-by-slide storyboard based on the brief, supplied content, density choice, and any usable images. This approval gate applies to new presentations and PPT conversions. Skip it only when the user has already provided an explicit, approved slide outline or asks to proceed without review.
+Before choosing the visual direction or building the deck, propose a concise slide-by-slide storyboard based on the brief, supplied content, density choice, and any usable images. This approval gate applies to new presentations and PPT conversions. Skip it only when the user has already provided an explicit, approved slide outline or asks to proceed without review.
 
 Show one row per planned slide:
 
@@ -144,82 +144,26 @@ Show one row per planned slide:
 - Match the requested slide count and speaking/reading density. Combine or split beats as needed rather than planning an overstuffed slide.
 - Identify where supplied images will be used; don't force an image onto a slide if it doesn't support the story.
 - Ask one clear approval question using the available structured-question UI when possible: "Does this storyboard look right?" Offer **Approve**, **Revise**, and **Skip approval**.
-- Pause until the user approves or requests revisions. Update the storyboard and reconfirm after revisions. Do not generate style previews or the full deck before approval.
+- Pause until the user approves or requests revisions. Update the storyboard and reconfirm after revisions. Do not begin visual design or generate the full deck before approval.
 - If the user chooses **Skip approval**, continue directly to Phase 2 without repeatedly asking for it.
 
 ---
 
-## Phase 2: Style Discovery
+## Phase 2: Select a visual direction
 
-**This is the "show, don't tell" phase.** Most people can't articulate design preferences in words.
+After storyboard approval, choose one visual system that best serves the deck. Proceed directly to full-deck generation; do not create separate style-preview slides or ask the user to choose among generated theme images by default.
 
-### Step 2.0: Generate 3 Style Previews Directly
+### Selection process
 
-Based on the approved storyboard, purpose, audience, mood, and content density, generate 3 distinct single-slide HTML previews showing typography, colors, animation, and overall aesthetic.
+1. **Honor explicit direction.** If the user names a preset, template, brand, or visual reference, use it as the primary direction.
+2. **Read the brief.** Consider audience, purpose, speaking/reading density, subject matter, supplied images or brand assets, and the storyboard's slide roles.
+3. **Choose one fitting system.** Consult [STYLE_PRESETS.md](STYLE_PRESETS.md) and, when useful, the compact [bold-template-pack/selection-index.json](bold-template-pack/selection-index.json). Match mood, tone, formality, density, and suitability; treat `best_for` and `avoid_for` as guidance, not hard rules.
+4. **Use custom design only when it fits better.** If the library has no strong match, create a context-specific design system following the Design Aesthetics section. Do not force a template or use generic decorative effects.
+5. **Explain briefly, then proceed.** Tell the user the chosen direction and the reason in a sentence, but do not pause for style approval. The user can still request a change at any point.
 
-Do not ask the user whether they want options or a preset picker. The default discovery experience is always visual comparison.
+If a bold template is selected, use its `preview.md` only as a lightweight written reference if useful. It is not a generated preview and is not shown as a style-choice gate. Read only the chosen template's full `design.md` in Phase 3 before generating; do not read every template's design file.
 
-If the user already gave a vibe, use it. If they did not, infer the likely mood from the occasion, audience, content, and stakes. Keep the options diverse enough that the user can react visually instead of needing to articulate taste up front.
-
-If the user explicitly names a preset or bold template, honor that as one option and generate the remaining preview slots around it.
-
-Read [STYLE_PRESETS.md](STYLE_PRESETS.md) for safe preset candidates. If [bold-template-pack/selection-index.json](bold-template-pack/selection-index.json) exists, read that compact index too, but do not read any `design.md` files yet.
-
-| Mood                | Suggested Presets                                  |
-| ------------------- | -------------------------------------------------- |
-| Impressed/Confident | Bold Signal, Electric Studio, Midnight Gallery, Arctic Signal |
-| Excited/Energized   | Creative Voltage, Neon Cyber, Split Pastel, Citrus Modern     |
-| Calm/Focused        | Notebook Tabs, Paper & Ink, Coastal Ledger, Celestial Almanac |
-| Inspired/Moved      | Dark Botanical, Plum Observatory, Rose Quartz Editorial       |
-| Grounded/Trustworthy | Swiss Modern, Mineral Study, Terracotta Atelier              |
-| Inventive/Technical | Terminal Green, Blueprint Lab, Analog Future                   |
-
-**Preview mix rules:**
-
-- Generate 3 previews by default: 1 safe preset from `STYLE_PRESETS.md`, at least 1 bold template from `bold-template-pack/selection-index.json`, and 1 wildcard.
-- The wildcard may be either a second bold template or a self-generated custom design. Choose whichever creates the strongest, most useful contrast for the user's occasion, audience, mood, and content.
-- Do not force every expressive option to come from the template library. If the brief has a sharper, more specific design opportunity than the available templates, use the wildcard slot to design freely.
-- For conservative or high-stakes decks, make the safe preset especially restrained; choose a calm, higher-formality bold template; make the wildcard either another restrained template or a custom design that feels authoritative rather than decorative.
-- For expressive decks, keep the safe preset as a readable fallback; choose one strong bold template; make the wildcard adventurous, context-specific, and clearly different from both other previews.
-- If bold template matches feel weak, use the wildcard as a custom design or fall back to another safe preset instead of forcing a template.
-
-**Custom wildcard design rules:**
-
-- Follow the Design Aesthetics section above: no generic "AI slop", no default font/color/layout choices, no purple-gradient-on-white clichés, no cookie-cutter dashboard/card look.
-- Match the user's stated occasion, audience, mood/vibe, and content density. The custom design should feel authored for this deck, not merely "stylish."
-- Make a deliberate visual thesis: distinctive typography, a committed palette, a recognizable layout system, and one strong atmospheric or graphic device.
-- Keep it feasible for a full deck. The preview must imply a design system that can expand into section, content, quote, comparison, and closing slides.
-- Use fixed 1920×1080 stage rules and pass the same preview authenticity checks as every other option.
-- Never render "custom", "wildcard", "AI-generated", or design-process labels on the slide itself.
-
-**Bold template selection rules:**
-
-- Match user purpose and mood against `mood`, `tone`, `best_for`, `avoid_for`, `formality`, `density`, and `scheme`.
-- Treat `best_for` examples as soft signals, not strict industry filters.
-- Keep the three previews genuinely different from each other.
-- After choosing bold template candidate(s), read only those candidate(s)' `preview.md` files from the `preview_md` paths in the selection index.
-- Use `preview.md` only for title-slide previews. Do not read full `design.md` files until the user picks the final template.
-- Do not read or copy `template.html` unless the selected final `design.md` is missing a critical implementation detail.
-
-**Preview authenticity rules (NON-NEGOTIABLE):**
-
-- Every style preview must look like a real first slide from the user's deck, not a diagnostic card.
-- Never render internal workflow text on a slide: no `preview`, `generated from`, `preview.md`, `template`, `preset`, `style option`, `Option A/B/C`, file names, paths, or source-doc labels.
-- Never render template names or slug names on the slide itself. Template/style names belong only in the message to the user.
-- Never render user requirement notes as slide content, such as "sharp and provocative", "safe option", "bold option", "for internal sharing", or "audience: ...", unless the user explicitly wants that exact phrase to appear in the deck.
-- If the slide needs chrome, use real deck chrome only: the deck title, section title, date, author, company, page number, or a genuine content phrase from the user's material.
-- Before opening previews, inspect the visible text and revise if any internal metadata appears.
-
-Save previews to `.frontend-slides/slide-previews/` (style-a.html, style-b.html, style-c.html). Each should be self-contained and compact, showing one animated title slide.
-
-Open each preview automatically for the user.
-
-### Step 2.1: User Picks
-
-Ask (header: "Style"):
-Which style preview do you prefer? Options: Style A: [Name] / Style B: [Name] / Style C: [Name] / Mix elements
-
-If "Mix elements", ask for specifics.
+Do not generate `style-a.html`, `style-b.html`, `style-c.html`, or similar one-slide options by default. If the user explicitly asks to compare directions, offer concise written descriptions first; generate visual alternatives only when they specifically request them.
 
 ---
 
@@ -254,7 +198,7 @@ Create speaker notes only when requested or accepted by the user. Keep them sepa
 
 If the user provides a target duration, estimate per-slide timing and total runtime from the actual notes and intended speaking pace. Label the timing as an estimate, leave room for pauses and audience interaction, and flag when the outline is unlikely to fit instead of rushing or deleting important ideas silently. Never invent source details or facts for notes; mark missing support as a prompt for the presenter. Keep the HTML self-contained and deliver the notes as an optional companion file.
 
-If the user selected a bold template from `bold-template-pack`, read that one template's full `design.md` before generating. Do not read the other bold templates. Treat `design.md` as the design recipe:
+If Phase 2 selected a bold template from `bold-template-pack`, read that one template's full `design.md` before generating. Do not read the other bold templates. Treat `design.md` as the design recipe:
 
 - Preserve its fonts, palette, decorative vocabulary, spacing rhythm, and component grammar.
 - Generate the final deck as a fixed 1920×1080 stage scaled uniformly to the viewport, regardless of whether the source template originally used `deck-stage.js` or viewport-fluid CSS.
@@ -268,12 +212,7 @@ If the user selected a bold template from `bold-template-pack`, read that one te
 - Review text size and contrast in context: small labels can be intentional, but body copy and key information must remain comfortably readable. Confirm captions, diagrams, and color-coded meaning are understandable without relying on color alone. Address warnings or record why an exception is appropriate before delivery.
 - If Playwright is unavailable, open the deck in a browser and inspect every slide manually at presentation size and a phone viewport; do not skip visual verification.
 
-If the user selected a self-generated custom wildcard, treat that preview's CSS and layout as the design recipe:
-
-- Preserve its fonts, palette, decorative vocabulary, spacing rhythm, grid logic, and component grammar.
-- Expand the same visual system across the full deck. Do not switch to a preset or bold template after the user has chosen the custom direction.
-- Design any missing slide layouts from that system rather than importing patterns from another style.
-- Keep the output fixed-stage, single-file, and visually verified like every other deck.
+If Phase 2 selected a custom visual direction, define its fonts, palette, spacing rhythm, grid logic, and component grammar before generating. Apply the same system across the full deck, designing missing layouts from that system rather than switching to an unrelated preset or template.
 
 **Before generating, read these supporting files:**
 
@@ -297,8 +236,8 @@ When converting PowerPoint files:
 
 1. **Extract content** — Run `python scripts/extract-pptx.py <input.pptx> <output_dir>` (install python-pptx if needed: `pip install python-pptx`)
 2. **Confirm extracted material** — Present slide titles, content summaries, image counts, and notes for confirmation
-3. **Approve storyboard** — Propose a slide-by-slide redesign outline that respects the original narrative and content; use Step 1.3 and wait for approval before style previews
-4. **Style selection** — Proceed to Phase 2 for style discovery
+3. **Approve storyboard** — Propose a slide-by-slide redesign outline that respects the original narrative and content; use Step 1.3 and wait for approval before visual design
+4. **Select visual direction** — Proceed to Phase 2; choose one fitting style from the approved content and proceed without a preview-selection pause
 5. **Generate HTML** — Convert to the chosen style, preserving confirmed text, images (from assets/), slide order, and speaker notes (as HTML comments)
 
 ---
@@ -435,10 +374,10 @@ This captures each slide as a screenshot and combines them into a PDF. Perfect f
 
 | File                                               | Purpose                                                              | When to Read              |
 | -------------------------------------------------- | -------------------------------------------------------------------- | ------------------------- |
-| [STYLE_PRESETS.md](STYLE_PRESETS.md)               | 24 curated visual presets with colors, fonts, and signature elements | Phase 2 (style selection) |
-| [bold-template-pack/selection-index.json](bold-template-pack/selection-index.json) | Compact bold template metadata for candidate selection | Phase 2 (style selection) |
-| [bold-template-pack/templates/*/preview.md](bold-template-pack/templates/) | Lightweight style cards for shortlisted bold title previews | Phase 2 after shortlisting |
-| [bold-template-pack/templates/*/design.md](bold-template-pack/templates/) | Detailed design-system docs for the selected bold template only | Phase 3 after user selection |
+| [STYLE_PRESETS.md](STYLE_PRESETS.md)               | 24 curated visual presets with colors, fonts, and signature elements | Phase 2 (visual direction) |
+| [bold-template-pack/selection-index.json](bold-template-pack/selection-index.json) | Compact bold template metadata for candidate selection | Phase 2 (visual direction) |
+| [bold-template-pack/templates/*/preview.md](bold-template-pack/templates/) | Optional written style summaries for explicitly requested comparisons | Phase 2 only when useful |
+| [bold-template-pack/templates/*/design.md](bold-template-pack/templates/) | Full design recipe for the one selected bold template | Phase 3 before generation |
 | [viewport-base.css](viewport-base.css)             | Mandatory fixed-stage CSS — copy into every presentation             | Phase 3 (generation)      |
 | [html-template.md](html-template.md)               | HTML structure, JS features, code quality standards                  | Phase 3 (generation)      |
 | [animation-patterns.md](animation-patterns.md)     | CSS/JS animation snippets and effect-to-feeling guide                | Phase 3 (generation)      |

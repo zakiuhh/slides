@@ -1,77 +1,56 @@
 # Bold Template Pack
 
-This pack brings the `beautiful-html-templates` design systems into the
-`frontend-slides` skill without making them the default for every deck.
+This pack adds optional, fully specified design systems to the `slides` skill.
+Use one when it fits the brief; the pack does not replace the curated presets or
+become the default for every presentation.
 
-## What To Read
+## What to read
 
-1. Read `bold-template-pack/selection-index.json` first.
-2. Shortlist candidates from metadata only:
-   - `mood`
-   - `tone`
-   - `best_for`
-   - `avoid_for`
-   - `formality`
-   - `density`
-   - `scheme`
-3. For title-slide previews, read only the relevant candidate `preview.md`
-   files.
-4. After the user chooses a bold template, read exactly that one template's
-   full `design.md`.
-5. Do not read every `design.md` in the pack.
-6. Do not read or copy `template.html` from the source template library unless a
-   selected `design.md` is missing a critical implementation detail.
+1. Read `selection-index.json` first and shortlist candidates from its mood, tone,
+   suitability, formality, density, and color-scheme metadata.
+2. Choose one direction that best fits the user's brief. Honor a named template
+   when the user supplied one; otherwise make the design choice yourself.
+3. Read the chosen candidate's `preview.md` only as a short written style
+   summary when useful. It is not a generated slide and is not a user-choice
+   checkpoint.
+4. Before generating the deck, read the full `design.md` for that one selected
+   template. Do not bulk-read the other design files.
+5. Read or copy `template.html` only if the selected `design.md` lacks a critical
+   implementation detail.
 
-The full source metadata index is not bundled in the user-facing skill. Normal
-generation should use `selection-index.json` only.
+The full source metadata index is not bundled in the user-facing skill. Use
+`selection-index.json` for candidate selection.
 
-## How To Use In Frontend Slides
+## Choosing a template
 
-Preview mix:
+- Match the approved storyboard, audience, mood, purpose, density, brand assets,
+  and formality—not just the industry label or palette.
+- Treat `best_for` and `avoid_for` as useful signals, not rigid rules.
+- For legal, regulatory, healthcare, investor-update, or highly formal decks,
+  favor restrained, high-formality systems and avoid decorative choices that
+  weaken authority.
+- For expressive or editorial decks, choose a strong bold system when it serves
+  the subject; use a custom direction if the pack has no good fit.
+- Do not generate three competing title slides or ask the user to select one by
+  default. Proceed with the single best-fit direction after storyboard approval.
+  If the user explicitly asks for alternatives, offer them as a separate,
+  opt-in exploration.
 
-- 1 safe option from `STYLE_PRESETS.md`
-- at least 1 bold option from this pack
-- 1 wildcard option, which may be another bold template from this pack or a
-  self-generated custom design
+## Implementation contract
 
-Adjust the tone inside that default mix:
+`design.md` is the selected system's design recipe; `preview.md` is only a
+lightweight written summary. Keep the user's content primary and do not copy
+demo content or render internal template names, slugs, or process labels.
 
-- For board, legal, regulatory, healthcare, investor-update, or highly formal
-  internal decks, make the safe option very restrained and choose calmer,
-  higher-formality bold templates. The wildcard should feel authoritative and
-  specific, not merely decorative.
-- For bold, editorial, expressive, experimental, or highly designed decks, keep
-  the safe option as a readable fallback, choose one strong bold template, and
-  use the wildcard for either a second adventurous template or a custom design
-  that better matches the user's occasion and vibe.
+When generating the deck:
 
-If the wildcard is custom, it must follow Frontend Slides' no-slop aesthetics:
-distinctive typography, a committed palette, a recognizable layout system, a
-context-specific visual idea, fixed 16:9 stage behavior, and no visible process
-labels such as "custom", "wildcard", "template", or "preview".
-
-## Implementation Contract
-
-`design.md` is the design-system reference. Treat it as a style recipe, not as
-content to copy. `preview.md` is only a lightweight style card for generating
-the three title-slide options.
-
-Preview slides must be real title slides for the user's deck. Do not render
-template names, option labels, file names, paths, `preview.md`, "generated
-from", or user requirement notes on the slide itself.
-
-When generating final slides:
-
-- Keep `frontend-slides` output as one self-contained HTML file.
-- Include the full contents of `viewport-base.css`.
-- Generate every deck as a fixed 1920×1080 stage scaled uniformly to the
-  viewport. This applies even if the source template was originally
-  viewport-fluid.
-- Treat `vw`, `vh`, and `clamp()` values in a source `design.md` as design
-  proportions to translate into fixed 1920×1080 stage coordinates.
-- Preserve the selected template's fonts, palette, decorative vocabulary,
-  spacing rhythm, and component grammar.
-- Keep the user's actual slide content primary. The template style should shape
-  presentation, not override message or structure.
-- Verify rendered output for both text overflow and panel overlap. A card can
-  pass `scrollHeight` checks while still being covered by another grid panel.
+- Keep the output as a single self-contained HTML file.
+- Include the complete contents of `viewport-base.css`.
+- Use a fixed 1920×1080 stage scaled uniformly to the viewport, even if the
+  source template was originally viewport-fluid.
+- Translate `vw`, `vh`, and `clamp()` values in source design docs into fixed
+  stage proportions.
+- Preserve the selected system's typography, palette, spacing rhythm,
+  decorative vocabulary, and component grammar across the deck.
+- Verify rendered output for text overflow and panel overlap; an element can
+  pass `scrollHeight` checks while still being visually covered.

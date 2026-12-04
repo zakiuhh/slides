@@ -1,0 +1,62 @@
+name: Release Slides Skill
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: slides-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build Claude Chat skill archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGING="$(mktemp -d)"
+          trap 'rm -rf "$STAGING"' EXIT
+          mkdir -p "$STAGING/slides/scripts" "$GITHUB_WORKSPACE/dist"
+          cp SKILL.md STYLE_PRESETS.md animation-patterns.md html-template.md viewport-base.css LICENSE "$STAGING/slides/"
+          cp -R bold-template-pack "$STAGING/slides/"
+          cp scripts/deploy.sh scripts/export-pdf.sh scripts/extract-pptx.py scripts/preview-qa.mjs "$STAGING/slides/scripts/"
+          (cd "$STAGING" && zip -qr "$GITHUB_WORKSPACE/dist/slides.SKILL" slides)
+
+      - name: Create versioned release and upload skill package
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "VERSION must contain a semantic version such as 1.2.3 or 1.2.3-rc.1; found: $VERSION" >&2
+            exit 1
+          fi
+
+          PACKAGE="dist/slides.SKILL"
+          if [[ ! -f "$PACKAGE" ]]; then
+            echo "Release asset not found: $PACKAGE" >&2
+            exit 1
+          fi
+
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; no new release is needed."
+            exit 0
+          fi
+
+          gh release create "$TAG" "$PACKAGE" \
+            --title "Slides $TAG" \
+            --generate-notes \
+            --target "$GITHUB_SHA"

@@ -3,13 +3,13 @@
 **A visual-first skill for making browser-ready presentations.**
 
 Slides helps a coding agent turn a brief, rough notes, or an existing PowerPoint
-into a designed HTML deck. Pick a visual direction by comparing real slide
-previews—not by choosing from a list of abstract adjectives.
+into a designed HTML deck. The agent chooses a visual system that fits the content
+and audience, then builds the deck directly—no generated theme-preview round is
+required.
 
 > Repository: [Slides](https://github.com/zakiuhh/slides) ·
-> Claude Chat: paste the prompt below · Claude Code: point it to this repo
->
-> No separate installation is needed for these workflows.
+> Claude Chat: upload [`dist/slides.SKILL`](dist/slides.SKILL) ·
+> AI coding agents: `npx skills add zakiuhh/slides --skill slides`
 
 ## Contents
 
@@ -22,6 +22,7 @@ previews—not by choosing from a list of abstract adjectives.
 - [Motion and transitions](#motion-and-transitions)
 - [Review and share](#review-and-share)
 - [Maintain the skill package](#maintain-the-skill-package)
+- [Automated releases](#automated-releases)
 - [Project map](#project-map)
 - [Credits](#credits)
 - [License](#license)
@@ -45,8 +46,8 @@ whole instead of reflowing the layout on smaller screens.
    are meant for a live talk or for reading later.
 2. **Approve the storyboard.** Review a slide-by-slide plan with each slide's
    purpose, takeaway, and any planned image. Request changes before design begins.
-3. **Choose a visual direction.** Compare three title-slide previews with
-   different visual systems, then select one or mix specific elements.
+3. **Select a visual direction.** The agent chooses one fitting theme or design
+   system from the approved brief, honoring any style you named.
 4. **Build the deck.** Carry the approved story and selected style across opening,
    section, content, data, quote, and closing slides. Add a separate speaker-notes
    companion when requested.
@@ -61,8 +62,8 @@ whole instead of reflowing the layout on smaller screens.
 ```text
 Use Slides to make a 10-slide product launch deck for a live audience.
 The audience is design-conscious founders. First show me a slide-by-slide
-storyboard and wait for my approval. Then show three distinct visual directions
-and wait for my choice before building the full deck.
+storyboard and wait for my approval. Then choose a fitting visual direction and
+build the full deck. Don't generate theme-preview options unless I ask for them.
 ```
 
 Other useful starts:
@@ -75,9 +76,29 @@ Review this HTML deck for overflow and visual consistency, then improve it.
 
 ## How to use it
 
-Choose the tool you are already using, copy its prompt below, replace the
-bracketed details, and send it. The skill will guide content discovery and
-style previews; you choose a direction before the full deck is generated.
+Choose an installation option for your tool, then use the prompt below to
+start a deck. The skill guides content discovery, chooses a fitting visual
+direction, and proceeds to the full deck after storyboard approval.
+
+### Install in Claude Chat
+
+Upload [`dist/slides.SKILL`](dist/slides.SKILL) from Claude's **Customize →
+Skills** area, then enable Slides. Keep the archive intact when uploading; it
+contains the complete `slides/` skill folder and supporting references.
+
+### Install in AI coding agents
+
+From your project directory, run:
+
+```bash
+npx skills add zakiuhh/slides --skill slides
+```
+
+Choose the coding agent when prompted. To target Claude Code directly:
+
+```bash
+npx skills add zakiuhh/slides --skill slides --agent claude-code
+```
 
 ### Claude Chat — copy, paste, customize
 
@@ -92,8 +113,8 @@ and it should be about [NUMBER] slides. This is a [LIVE TALK / READING DECK].
 
 Follow the skill's content discovery process. First show me a slide-by-slide
 storyboard with each slide's purpose and takeaway, and wait for my approval.
-Then show three clearly different single-slide style previews and wait for me
-to choose a direction before making the full deck. Deliver a browser-ready HTML file. If
+Then choose one visual direction that fits the brief and build the deck directly.
+Don't generate theme-preview options unless I ask for them. Deliver a browser-ready HTML file. If
 you cannot open the repository from this chat, tell me and ask me to attach
 SKILL.md and the supporting files rather than guessing what they say.
 ```
@@ -110,9 +131,9 @@ repository directly, ask me for the relevant files.
 Create a presentation about [TOPIC] for [AUDIENCE], for [PURPOSE], with about
 [NUMBER] slides. This is a [LIVE TALK / READING DECK]. Ask me the skill's
 content-discovery questions, then propose a slide-by-slide storyboard and wait
-for my approval. After that, show three distinct style previews and wait for my
-choice before building the full deck. Save the finished HTML and its assets in
-./slides-output/.
+for my approval. Choose a visual direction that fits the approved brief, then
+build the full deck without a theme-preview selection round. Save the finished
+HTML and its assets in ./slides-output/.
 ```
 
 Other coding agents can follow the same link-first approach: give them the
@@ -123,8 +144,9 @@ deck.
 
 There are **24 curated visual presets** in [`STYLE_PRESETS.md`](STYLE_PRESETS.md), plus
 **34 optional bold design systems** in [`bold-template-pack/`](bold-template-pack/).
-The skill normally shows only three previews at a time so the choice stays
-visual and manageable.
+The agent uses the brief to select one direction and moves straight into the deck;
+name a specific theme if you already know what you want. Ask for comparisons only
+when you want to explore alternatives.
 
 A few starting points:
 
@@ -341,18 +363,42 @@ py scripts/validate-repo.py
 template paths, and parity between the source files and packaged skill copy.
 On macOS/Linux, use `python3` (or `python`) instead of `py`.
 
+To rebuild the Claude Chat upload archive locally on Windows:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-claude-skill.ps1
+```
+
+This writes `dist/slides.SKILL` with ZIP-safe forward-slash paths.
+
+## Automated releases
+
+Pushing to `main` runs [`.github/workflows/release.yml`](.github/workflows/release.yml).
+The workflow reads the semantic version from [`VERSION`](VERSION), rebuilds
+[`dist/slides.SKILL`](dist/slides.SKILL) from the canonical skill files, creates
+a `v<VERSION>` GitHub Release with generated notes, and attaches the package.
+For each change you want released, bump `VERSION` (patch by default), then
+commit and push to `main`. Pushes using a version that already has a release are
+skipped. The workflow also supports a manual run from GitHub Actions.
+
+The `.SKILL` asset is a ZIP-formatted Claude skill package with `slides/` as its
+top-level directory, ready to upload in Claude Chat.
+
 ## Project map
 
 | Path | Why it exists |
 | --- | --- |
 | `SKILL.md` | Workflow, design rules, and fixed-stage requirements |
+| `VERSION` | Semantic version used by the automatic GitHub release workflow |
+| `.github/workflows/release.yml` | Creates a versioned release and attaches `dist/slides.SKILL` |
 | `STYLE_PRESETS.md` | 24 curated style directions |
 | `bold-template-pack/` | 34 optional, deeply specified design systems |
 | `html-template.md` | Presentation markup, navigation, and editing patterns |
 | `viewport-base.css` | Required fixed-stage CSS |
 | `animation-patterns.md` | Transition catalog and entrance recipes, including complex motion and reduced-motion fallbacks |
 | `assets/theme-screenshots/` | Local preview images used in this README |
-| `scripts/` | PPTX extraction, PDF export, deployment, visual QA, and accessibility preflight tools |
+| `dist/slides.SKILL` | Claude Chat upload package and automatic GitHub release asset |
+| `scripts/` | PPTX extraction, PDF export, deployment, visual QA, packaging, and maintenance tools |
 | `plugins/frontend-slides/` | Packaged Claude Code skill assets |
 
 ## Credits

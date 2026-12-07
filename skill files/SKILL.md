@@ -208,6 +208,129 @@ Use semantic links for navigation and buttons for in-page actions. Make every co
 
 Keep interactions inside the fixed 1920×1080 stage without causing reflow, overflow, or overlap. Make controls easy to identify and operate after the stage scales down, and avoid hover-only or precision-only interactions. Respect reduced-motion preferences. During final QA, test each control with mouse, keyboard, and touch-sized viewport where applicable, and verify all links and state changes work.
 
+#### Buttons and link underline animations
+
+Use themed buttons for calls to action and in-page navigation (jump to another slide or section), and semantic `<a>` links for external resources. Match buttons to the theme's typography, palette, and radius. Give every control hover, focus, active, and disabled states; never rely on hover alone.
+
+Style links so the underline draws in on hover instead of using a static `text-decoration: underline`:
+
+```css
+.deck-link {
+    position: relative;
+    text-decoration: none;
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.deck-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -3px;
+    width: 0;
+    height: 2px;
+    background: var(--accent);
+    transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.deck-link:hover::after,
+.deck-link:focus-visible::after {
+    width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+    .deck-link::after { transition: none; }
+    .deck-link:hover::after,
+    .deck-link:focus-visible::after { width: 100%; transition: none; }
+}
+```
+
+Use `<a class="deck-link" href="..." target="_blank" rel="noopener">` for links the user supplied or verified, and `<button type="button">` for actions that change the deck (for example, jumping to a slide). Never invent link destinations.
+
+#### Invisible UI controls
+
+Deck chrome — navigation arrows, progress, page counter — lives outside the 1920×1080 stage and should be invisible by default so it never competes with slide content. Controls appear only when the user interacts (pointer move, key press, or tap) and fade back out after a short delay.
+
+```css
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+.deck-controls.show {
+    opacity: 1;
+    pointer-events: auto;
+}
+.deck-controls.hide {
+    opacity: 0;
+    pointer-events: none;
+}
+```
+
+The controller toggles `.show` on any pointer, keyboard, or touch activity and starts a ~2.5s timer to re-hide. Touch devices keep controls visible briefly on tap. Reduced-motion users still see the controls; only the fade timing shortens.
+
+#### First-time welcome screen (first visit only)
+
+Show a welcome screen before the slide deck the first time someone opens the presentation. It explains the invisible UI controls, keyboard navigation, and interactive links, and requires an explicit confirmation before the deck becomes visible. After the first confirmation, the welcome screen is suppressed on later visits.
+
+Store the "seen" state in `localStorage` under the key `slides-welcome-seen`. The overlay sits outside the slide stage so it never affects the fixed 1920×1080 canvas or slide layout.
+
+```html
+<div id="welcomeScreen" class="welcome-screen">
+    <div class="welcome-card">
+        <h2>Welcome</h2>
+        <p>Navigation is invisible by default. Move your mouse, press a key, or tap to reveal the controls.</p>
+        <p>Use the arrow keys, Space, or the on-screen arrows to move between slides. Underlined links open resources.</p>
+        <button id="welcomeConfirm" type="button">I have read this — start the presentation</button>
+    </div>
+</div>
+```
+
+```css
+.welcome-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: var(--slide-bg, #fff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.welcome-screen.hidden {
+    display: none;
+}
+.deck-viewport {
+    visibility: hidden;
+}
+.deck-viewport.ready {
+    visibility: visible;
+}
+```
+
+```javascript
+const welcomeScreen = document.getElementById('welcomeScreen');
+const welcomeConfirm = document.getElementById('welcomeConfirm');
+const deckViewport = document.querySelector('.deck-viewport');
+
+if (!localStorage.getItem('slides-welcome-seen')) {
+    welcomeScreen.classList.remove('hidden');
+} else {
+    deckViewport.classList.add('ready');
+}
+
+welcomeConfirm.addEventListener('click', () => {
+    localStorage.setItem('slides-welcome-seen', '1');
+    welcomeScreen.classList.add('hidden');
+    deckViewport.classList.add('ready');
+    presentation.showSlide(0);
+});
+```
+
+The welcome screen itself stays outside the fixed stage, so the 16:9 slide canvas is unaffected.
+
 Apply the user's density choice throughout the deck:
 
 - **Low density / speaker-led:** Use more slides with fewer ideas per slide. Favor large headings, short phrases, visual metaphors, section beats, quote/statement slides, and presenter-friendly pacing.

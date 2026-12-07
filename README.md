@@ -40,7 +40,7 @@ required.
 - **A reading deck** with more context, comparisons, tables, and explanatory detail
 - **A web version of a PowerPoint** that preserves extracted text, images, and speaker notes for the redesign process
 - **An improvement pass** on an existing HTML presentation, including layout and overflow fixes
-- **Interactive moments** such as theme-matched buttons, links, navigation, tabs, or expandable details when they help the audience
+- **Interactive moments** such as theme-matched buttons, links with underline-reveal animations, navigation, tabs, or expandable details when they help the audience; UI controls stay invisible by default and a first-time welcome screen confirms the reader understands them before the deck begins
 - **A shareable deliverable** as a browser-ready HTML file, PDF, or reviewed screenshot set
 
 The generated deck is a single HTML file with inline CSS and JavaScript. It runs
@@ -59,7 +59,9 @@ whole instead of reflowing the layout on smaller screens.
 4. **Build the deck.** Carry the approved story and selected style across opening,
    section, content, data, quote, and closing slides. Add functional, theme-matched
    buttons or interactions where useful, plus a separate speaker-notes companion
-   when requested.
+   when requested. Deck chrome stays invisible by default and appears on interaction,
+   and a first-time welcome screen walks the reader through the controls and requires
+   confirmation before the slides begin.
 5. **Review and refine.** Inspect screenshots and motion for clipping, overlap,
    weak hierarchy, accessibility, and browser errors. Make focused revisions,
    preserving approved story and style choices unless asked to change them.

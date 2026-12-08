@@ -331,6 +331,201 @@ welcomeConfirm.addEventListener('click', () => {
 
 The welcome screen itself stays outside the fixed stage, so the 16:9 slide canvas is unaffected.
 
+#### Knowledge-check / toggle reveal
+
+Use a toggle-reveal for knowledge checks, quiz answers, or optional detail on content slides. A button reveals a hidden answer block without leaving the slide, so the audience stays in place.
+
+```html
+<div class="knowledge-check">
+    <p class="question">What is the primary benefit of a fixed 16:9 stage?</p>
+    <button type="button" class="reveal-btn" aria-controls="answer-1" aria-expanded="false">Reveal answer</button>
+    <div id="answer-1" class="answer" hidden>
+        Consistent layout on every screen, from desktop to phone.
+    </div>
+</div>
+```
+
+```css
+.answer {
+    margin-top: 16px;
+    padding: 20px;
+    background: var(--bg-secondary);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+}
+.answer[hidden] { display: none; }
+.reveal-btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 6px;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-family: inherit;
+}
+.reveal-btn:hover { background: var(--accent); color: var(--bg-primary); }
+```
+
+```javascript
+document.querySelectorAll('.reveal-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.getAttribute('aria-controls'));
+        const expanded = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!expanded));
+        if (expanded) {
+            target.setAttribute('hidden', '');
+        } else {
+            target.removeAttribute('hidden');
+        }
+    });
+});
+```
+
+Keep each toggle inside the fixed 1920×1080 stage so it never overflows or reflows other content. Use `hidden` (not `display: none` on slides themselves) so slide switching still relies on `.active` / `.visible`.
+
+#### Progress indicator (invisible by default)
+
+A thin bottom progress bar shows the reader's position through the deck. Like the other UI chrome, it stays invisible until the user interacts, then fades back out.
+
+```html
+<div class="deck-controls">
+    <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+    </div>
+    <span class="progress-text" id="progressText">1 / 5</span>
+</div>
+```
+
+```css
+.progress-track {
+    position: relative;
+    width: 320px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 2px;
+    overflow: hidden;
+}
+.progress-fill {
+    position: absolute;
+    inset: 0;
+    width: 0;
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+}
+.progress-text {
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+@media (prefers-reduced-motion: reduce) {
+    .progress-fill { transition: none; }
+}
+```
+
+```javascript
+function updateProgress() {
+    const total = presentation.slides.length;
+    const current = presentation.currentSlide + 1;
+    const fill = document.getElementById('progressFill');
+    const text = document.getElementById('progressText');
+    if (fill && text) {
+        fill.style.width = `${(current / total) * 100}%`;
+        text.textContent = `${current} / ${total}`;
+    }
+}
+
+// Call updateProgress() inside showSlide() after toggling active/visible,
+// and once on init so the first slide reports correctly.
+```
+
+Keep the progress bar outside the slide stage so it never affects the 1920×1080 canvas. Pair it with the invisible controls so it appears on interaction and fades with them.
+
+#### Theme toggle (light/dark)
+
+A small toggle lets the reader switch between a dark and light theme. The choice persists in `localStorage` and is applied to the root CSS variables so the whole stage recolors without reflow.
+
+```html
+<button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode" aria-pressed="false">����</button>
+```
+
+```css
+:root {
+    --theme-bg: #0a0f1c;
+    --theme-text: #ffffff;
+    --theme-secondary: #9ca3af;
+}
+[data-theme="light"] {
+    --theme-bg: #f7f5f0;
+    --theme-text: #111827;
+    --theme-secondary: #4b5563;
+}
+.deck-viewport { background: var(--theme-bg); }
+.deck-stage { background: var(--theme-bg); }
+.slide { background: var(--theme-bg); color: var(--theme-text); }
+```
+
+```javascript
+const themeToggle = document.getElementById('themeToggle');
+const savedTheme = localStorage.getItem('slides-theme');
+if (savedTheme) {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    themeToggle.setAttribute('aria-pressed', savedTheme === 'light');
+}
+themeToggle.addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    const next = isLight ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('slides-theme', next);
+    themeToggle.setAttribute('aria-pressed', String(next === 'light'));
+});
+```
+
+Place the toggle inside `.deck-controls` so it appears with the other invisible controls. Because it only swaps CSS variables, the fixed 1920×1080 stage and slide layout stay unchanged.
+
+#### Embedded media controls
+
+When a slide contains `<video>` or `<audio>`, provide play/pause controls and automatically pause media when navigating away, so audio does not bleed across slides.
+
+```html
+<video class="slide-media" controls src="assets/intro.mp4" poster="assets/intro-poster.jpg"></video>
+<button type="button" class="media-pause" data-target="slide-media">Pause media</button>
+```
+
+```css
+.slide-media {
+    max-width: 100%;
+    max-height: 70vh;
+    border-radius: 8px;
+    display: block;
+    margin: 0 auto;
+}
+.media-pause {
+    background: var(--accent);
+    color: var(--bg-primary);
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 600;
+}
+.media-pause:hover { opacity: 0.9; }
+```
+
+```javascript
+function pauseAllMedia() {
+    document.querySelectorAll('video, audio').forEach(media => {
+        if (!media.paused) media.pause();
+    });
+}
+
+// Call pauseAllMedia() inside showSlide() before toggling the active slide,
+// so media stops when the reader moves to the next slide.
+```
+
+Keep media and its controls inside the fixed 1920×1080 stage so they scale with the deck and never overflow. The automatic pause on navigation respects the reader's focus and prevents overlapping audio.
+
 Apply the user's density choice throughout the deck:
 
 - **Low density / speaker-led:** Use more slides with fewer ideas per slide. Favor large headings, short phrases, visual metaphors, section beats, quote/statement slides, and presenter-friendly pacing.

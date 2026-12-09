@@ -382,13 +382,64 @@ try {
   }
 
   const sampleSlides = [...new Set([0, Math.floor((deckInfo.slideCount - 1) / 2), deckInfo.slideCount - 1])];
-  for (const viewport of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
+  const captureViewports = [
+    { width: 1280, height: 720, captureAll: true },
+    { width: 390, height: 844, captureAll: true },
+    { width: 2560, height: 1080, captureAll: false },
+    { width: 1024, height: 600, captureAll: false }
+  ];
+
+  for (const viewport of captureViewports) {
     await page.setViewportSize(viewport);
-    for (const index of sampleSlides) {
+    const indices = viewport.captureAll ? sampleSlides : [sampleSlides[0]];
+    for (const index of indices) {
       await setActiveSlide(index);
       const filename = `viewport-${viewport.width}x${viewport.height}-slide-${String(index + 1).padStart(3, '0')}.png`;
       await page.screenshot({ path: resolve(outputDir, filename), animations: 'disabled' });
       slideFiles.push(filename);
+    }
+
+    // Verify the fixed stage actually fits this viewport without scrolling.
+    const fit = await page.evaluate(() => {
+      const stage = document.querySelector('.deck-stage');
+      if (!stage) return null;
+      const rect = stage.getBoundingClientRect();
+      return {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        scrollWidth: document.documentElement.scrollWidth,
+        scrollHeight: document.documentElement.scrollHeight
+      };
+    });
+
+    if (fit) {
+      const tolerance = 1.5;
+      const outOfBounds = fit.left < -tolerance || fit.top < -tolerance
+        || fit.right > fit.viewportWidth + tolerance || fit.bottom > fit.viewportHeight + tolerance;
+      if (outOfBounds) {
+        overflowWarnings.push(
+          `Stage does not fit the ${viewport.width}×${viewport.height} viewport ` +
+          `(bounds ${fit.left.toFixed(1)}, ${fit.top.toFixed(1)}, ${fit.right.toFixed(1)}, ${fit.bottom.toFixed(1)}).`
+        );
+      }
+      const ratio = fit.height > 0 ? fit.width / fit.height : 0;
+      if (Math.abs(ratio - 16 / 9) > 0.01) {
+        overflowWarnings.push(
+          `Stage aspect ratio is ${ratio.toFixed(3)} at ${viewport.width}×${viewport.height}; expected 1.778.`
+        );
+      }
+      if (fit.scrollWidth > viewport.width + 1 || fit.scrollHeight > viewport.height + 1) {
+        overflowWarnings.push(
+          `Page overflows at ${viewport.width}×${viewport.height} ` +
+          `(scroll size ${fit.scrollWidth}×${fit.scrollHeight}).`
+        );
+      }
     }
   }
 

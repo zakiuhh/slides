@@ -38,6 +38,22 @@ Reference architecture for generating slide presentations. Every presentation fo
 
             /* Spacing — authored at 1920×1080 stage size */
             --slide-padding: 72px;
+
+            /* Breathing room — 8px grid, reuse these values everywhere */
+            --frame-margin: 104px;   /* outer safe margin: 96–120px */
+            --space-1: 8px;
+            --space-2: 16px;
+            --space-3: 24px;
+            --space-4: 32px;
+            --space-5: 48px;
+            --space-6: 64px;
+            --space-7: 96px;
+            --space-8: 120px;
+            --measure: 34ch;         /* body copy never spans the full stage */
+            --leading-body: 1.5;
+            --leading-heading: 1.15;
+
+            /* Content gap — traveled through the spacing scale above */
             --content-gap: 32px;
 
             /* Animation */
@@ -112,14 +128,25 @@ Reference architecture for generating slide presentations. Every presentation fo
             }
 
             setupStageScale() {
+                // Uniform stage scale: fit, never reflow. Recompute on resize,
+                // orientation change, browser zoom, and mobile viewport shifts.
                 const scale = () => {
-                    const factor = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
-                    const x = (window.innerWidth - 1920 * factor) / 2;
-                    const y = (window.innerHeight - 1080 * factor) / 2;
+                    const viewport = window.visualViewport;
+                    const width = viewport ? viewport.width : window.innerWidth;
+                    const height = viewport ? viewport.height : window.innerHeight;
+                    const factor = Math.min(width / 1920, height / 1080);
+                    const x = (width - 1920 * factor) / 2;
+                    const y = (height - 1080 * factor) / 2;
                     this.stage.style.transform = `translate(${x}px, ${y}px) scale(${factor})`;
                 };
+
                 scale();
                 window.addEventListener('resize', scale);
+                window.addEventListener('orientationchange', scale);
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', scale);
+                    window.visualViewport.addEventListener('scroll', scale);
+                }
             }
 
             setupKeyboardNav() {
@@ -176,12 +203,14 @@ Every presentation must include:
    - 3D tilt on hover
    - Magnetic buttons
    - Counter animations
+   - Ambient breathing motion on decorative layers only (6–10s, tiny amplitude)
 
 4. **Interactive controls and widgets** (use when they carry meaning):
    - One button system with primary / secondary / ghost / link variants
    - Links that can look like buttons, and inline links with a drawing underline
    - Tabs, accordions, comparison toggles, filter chips, hotspots, stat counters
-   - See "Button and Widget System" below
+   - Interactive morphs for real state changes: card expand, label swap, toggle thumb, indicator slide, icon morph
+   - See "Button and Widget System" and "Breathing Room and Morphing Components" below
 
 5. **Optional GSAP motion layer** (progressive enhancement, never required):
    - Loaded from a pinned CDN URL at the end of `<body>`
@@ -552,6 +581,205 @@ Rules for the motion layer:
 - Animate `transform`, `opacity`, `filter`, and color. Use Flip for geometry.
 - Do not tie slide visibility to a GSAP callback. `.active` / `.visible` still control the stage.
 - Re-test with the CDN blocked and reduced motion enabled before delivery.
+
+## Breathing Room and Morphing Components
+
+Space is part of the design system. Use the spacing tokens instead of ad hoc pixel
+gaps, and reserve one quiet zone per slide.
+
+### Frame and rhythm
+
+```css
+/* Consistent outer frame across every slide. */
+.slide-content {
+    padding: var(--frame-margin);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    height: 100%;
+}
+
+/* Groups form through proximity, not borders. */
+.content-group { display: flex; flex-direction: column; gap: var(--space-3); }
+.content-group + .content-group { margin-top: var(--space-5); }
+
+/* Keep body copy within a comfortable measure. */
+.body-copy {
+    max-width: var(--measure);
+    line-height: var(--leading-body);
+    color: var(--text-secondary);
+}
+
+/* A deliberate quiet zone: the empty area is a composition element. */
+.quiet-zone { flex: 1; min-height: var(--space-7); }
+
+/* Full-bleed image with text inset at least 96px from the stage edge. */
+.slide--bleed .slide-content {
+    justify-content: flex-end;
+    padding: var(--space-7) var(--space-8);
+}
+```
+
+Rules:
+
+- Outer padding: `96–120px` at 1920×1080. Never below `72px`.
+- Headline → body: `28–48px`. Group gap: `24–32px`. Section gap: `64–96px`.
+- Card padding: `32–40px`. Card gutters: `24–32px`.
+- Body line height `1.45–1.6`; headings `1.1–1.2`; display `0.95–1.05`.
+- Body measure `30–45ch`; never let a paragraph span the whole stage.
+- Aim for `45–65%` whitespace on speaker-led slides, `25–40%` on reading decks.
+
+### Breathing motion (optional)
+
+```css
+.breathing {
+    transform-origin: center;
+    animation: breathe 8s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+    from { transform: scale(1); opacity: 0.92; }
+    to   { transform: scale(1.018); opacity: 1; }
+}
+.slide:not(.active) .breathing { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+    .breathing { animation: none !important; transform: none !important; opacity: 1 !important; }
+}
+```
+
+One breathing element per slide, decorative layers only, never behind text.
+
+### Morph card
+
+```html
+<article class="morph-card" data-morph-card tabindex="0" role="button" aria-expanded="false">
+    <h3>Case study</h3>
+    <p>Short summary visible at rest.</p>
+    <div class="morph-card__detail">
+        <p>Detail revealed when expanded.</p>
+    </div>
+</article>
+```
+
+```css
+.morph-card {
+    padding: var(--space-4);
+    background: var(--bg-secondary);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-radius 0.25s ease, background-color 0.25s ease;
+}
+.morph-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.morph-card.is-expanded {
+    padding: var(--space-5);
+    border-radius: 22px;
+    background: var(--bg-primary);
+}
+.morph-card__detail { display: none; }
+.morph-card.is-expanded .morph-card__detail { display: block; }
+```
+
+```javascript
+/* Flip when GSAP is available; instant state swap otherwise. */
+function bindMorphCards() {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    document.querySelectorAll('[data-morph-card]').forEach((card) => {
+        const activate = () => {
+            const expanded = card.getAttribute('aria-expanded') === 'true';
+            card.setAttribute('aria-expanded', String(!expanded));
+
+            const canFlip = window.gsap && window.Flip && !reduce;
+            if (!canFlip) {
+                card.classList.toggle('is-expanded');
+                return;
+            }
+
+            const state = Flip.getState(card, { props: 'borderRadius,padding,boxShadow' });
+            card.classList.toggle('is-expanded');
+            Flip.from(state, {
+                duration: 0.55,
+                ease: 'power3.inOut',
+                absolute: true,
+                nested: true,
+                prune: true
+            });
+        };
+
+        card.addEventListener('click', activate);
+        card.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                activate();
+            }
+        });
+    });
+}
+
+window.addEventListener('load', bindMorphCards);
+```
+
+### Toggle with a physical thumb
+
+```html
+<button class="toggle" type="button" aria-pressed="false">
+    <span class="toggle__track" aria-hidden="true"><span class="toggle__thumb"></span></span>
+    <span>Compare scenarios</span>
+</button>
+```
+
+```css
+.toggle { display: inline-flex; align-items: center; gap: var(--space-2); background: none; border: 0; color: inherit; cursor: pointer; }
+.toggle__track {
+    position: relative; width: 88px; height: 48px;
+    border-radius: 999px; background: var(--bg-secondary);
+    transition: background-color 0.3s ease;
+}
+.toggle__thumb {
+    position: absolute; top: 4px; left: 4px;
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--text-primary);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.18s ease;
+}
+.toggle:active .toggle__thumb { width: 48px; }
+.toggle[aria-pressed="true"] .toggle__track { background: var(--accent); }
+.toggle[aria-pressed="true"] .toggle__thumb { transform: translateX(40px); }
+```
+
+### Accordion
+
+```html
+<div class="accordion__item">
+    <button class="accordion__trigger" type="button" aria-expanded="false" aria-controls="panel-1">
+        Optional detail
+    </button>
+    <div class="accordion__panel" id="panel-1">
+        <div>Panel content that collapses cleanly.</div>
+    </div>
+</div>
+```
+
+```css
+.accordion__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.accordion__panel > * { overflow: hidden; }
+.accordion__item.is-open .accordion__panel { grid-template-rows: 1fr; }
+```
+
+Sync `aria-expanded` and `hidden` in the controller; the visual collapse is not
+enough for assistive technology.
+
+### Morph guardrails
+
+- Both states live in CSS; JavaScript only toggles the state class.
+- Surrounding content must not move. Use Flip `absolute: true` and `prune: true`.
+- 240–620ms, one ease family across the deck.
+- Never animate font size; swap labels in a fixed slot.
+- Reduced motion gets the end state instantly.
+- Restore focus to the trigger when a panel closes.
 
 ## Image Pipeline (Skip If No Images)
 

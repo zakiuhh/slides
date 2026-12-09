@@ -23,6 +23,9 @@ required.
 - [How to use it](#how-to-use-it)
 - [The workflow](#the-workflow)
 - [Choose a visual language](#choose-a-visual-language)
+- [Design sense and taste](#design-sense-and-taste)
+- [Responsive behavior](#responsive-behavior)
+- [Breathing room and morphing](#breathing-room-and-morphing)
 - [Theme screenshot gallery](#theme-screenshot-gallery)
 - [Fixed-stage design](#fixed-stage-design-readable-everywhere)
 - [Motion and transitions](#motion-and-transitions)
@@ -42,6 +45,8 @@ required.
 - **An improvement pass** on an existing HTML presentation, including layout and overflow fixes
 - **Interactive moments** such as theme-matched buttons, links with underline-reveal animations, navigation, tabs, expands, comparison toggles, filter chips, hotspots, and stat counters; UI controls stay invisible by default and a first-time welcome screen confirms the reader understands them before the deck begins
 - **Buttery morphing motion** when it serves the content: GSAP Flip card morphs, label swaps, segmented indicators, SVG path morphs, and damped settles, added as progressive enhancement with a CSS fallback
+- **Breathing room and interactive morphs** — consistent margins and a quiet zone per slide, plus click/tap/keyboard-driven morphs (card expand, toggle thumb, accordion, icon, image crop) that keep the surrounding layout still
+- **A deck that fits any screen** — the 16:9 stage scales and refits on resize, rotation, zoom, and mobile viewport changes, while chrome and overlays adapt with safe-area and dynamic-height support
 - **A shareable deliverable** as a browser-ready HTML file, PDF, or reviewed screenshot set
 
 The generated deck is a single HTML file with inline CSS and JavaScript. It runs
@@ -178,6 +183,101 @@ The themes are design systems, not color swaps: each should have a distinct
 composition and information hierarchy. Motifs should help communicate or
 organize the content—not decorate every slide by default.
 
+## Design sense and taste
+
+Choosing a theme is only half the job. The skill also carries a design-sense
+reference that keeps the deck from collapsing into "generated" defaults:
+
+- **One focal idea per slide.** If everything is emphasized, nothing is.
+- **Composition follows the content.** A claim gets a statement slide, a
+  chronology gets a timeline, a comparison gets aligned columns—not the same
+  card grid on every slide.
+- **Restraint is the taste test.** Remove a decorative element; if the slide says
+  the same thing, leave it removed.
+- **Hierarchy before ornament.** Scale, spacing, alignment, and contrast do the
+  work that glows and gradients are usually asked to fake.
+- **Specific beats generic.** No invented metrics, quotes, logos, or destinations
+  to fill a layout.
+
+The reference also includes a slide-by-slide [review
+checklist](design-review-checklist.md) and a critique mode that ranks findings by
+impact: blocker, high, medium, then polish. It adapts the review method from the
+`design-sense` skill for the constraints of a fixed-stage deck.
+
+## Responsive behavior
+
+"Responsive" in a fixed-stage deck has a precise meaning:
+
+- **The stage fits.** The 1920×1080 canvas scales uniformly and stays centered at
+  every aspect ratio—ultrawide, short laptop windows, portrait phones, and split
+  screen. It letterboxes instead of reflowing slide content.
+- **The chrome adapts.** Navigation, progress, the welcome screen, and editing
+  overlays use fluid widths, dynamic viewport height, and safe-area insets so they
+  stay reachable on notched phones.
+- **Nothing is clipped.** The page never scrolls horizontally, focus rings are
+  never cut off, and the current slide survives a resize or rotation.
+- **Touch still works.** Controls keep comfortable targets after scaling, and no
+  essential action depends on hover or precision.
+
+The stage refits on `resize`, `orientationchange`, browser zoom, and
+`visualViewport` changes, which covers mobile browser bars and on-screen
+keyboards. See
+[`responsive-accessibility-checklist.md`](responsive-accessibility-checklist.md)
+for the verification matrix.
+
+## Breathing room and morphing
+
+A deck should feel composed, not packed. The skill treats space as a design
+material and morphing as a way to show state change—not as decoration.
+
+### Space that lets the content breathe
+
+- A consistent outer margin of **96–120px** at stage size, never below 72px.
+- An **8px spacing scale** reused across the deck instead of arbitrary gaps.
+- One deliberate **quiet zone** per slide, so not every corner is filled.
+- Whitespace targets by mode: **45–65%** for speaker-led slides, **25–40%** for
+  reading-first slides.
+- Body copy limited to a readable measure (30–45 characters per line), never
+  stretched across the full 1920 canvas.
+- A simple **breathing test**: remove about 20% of the content. If the message
+  survives, keep it removed. Crowding is fixed by splitting the slide, not by
+  shrinking type.
+
+### Motion that breathes
+
+Ambient motion is optional and deliberately quiet:
+
+- One slow loop per slide (`6–10s`, `scale ≤ 1.018`, `translate ≤ 6px`).
+- Decorative layers only—never text, controls, or the surface behind body copy.
+- Paused when the slide is inactive and disabled entirely under reduced motion.
+
+### Interactive morphing
+
+A morph animates **one object between two real states**: the same card opening, the
+same label swapping, the same indicator sliding. If two different elements change
+places, that is a transition, not a morph.
+
+| Target | Rest → active |
+| --- | --- |
+| Card | Summary tile → detail panel |
+| Button | Idle label → "Copied" / "Following" |
+| Toggle | Off thumb → on thumb |
+| Accordion | Closed → open panel |
+| Tabs | Indicator on one tab → another |
+| Image | Wide crop → tall crop |
+| Hotspot | Pin → detail popover |
+| Icon | Play → pause |
+| Counter | 0 → final value |
+
+Morphs keep the layout still (Flip with `absolute: true`), run in 240–620ms with a
+single ease family, are triggered by click, tap, or keyboard—never hover alone—and
+apply their final state instantly when reduced motion is requested. The collapsed
+state must still make sense on its own.
+
+See [`animation-patterns.md`](animation-patterns.md#interactive-morphing) for the
+recipes and [`html-template.md`](html-template.md#breathing-room-and-morphing-components)
+for working components.
+
 ## Theme screenshot gallery
 
 A few screenshots from the optional Bold Template Pack show how different
@@ -255,9 +355,10 @@ assets.
 
 Slides are authored on a **1920×1080 canvas** and scale as a whole to fit the
 browser. The stage stays 16:9 on phones and tablets; it letterboxes rather than
-reflowing the slide content. The skill also calls for reduced-motion support,
-keyboard navigation, and layouts that fit the selected speaking or reading
-density.
+reflowing the slide content. Chrome and overlays fit fluidly around it, and the
+skill calls for reduced-motion support, keyboard navigation, and layouts that fit
+the selected speaking or reading density. See
+[Responsive behavior](#responsive-behavior) for the rules.
 
 ## Motion and transitions
 
@@ -298,6 +399,10 @@ progressive enhancement:
 - Slide visibility is still owned by the CSS `.active` / `.visible` classes, so
   GSAP never becomes a requirement for showing content.
 
+Without GSAP, interactive components still work: card and accordion states swap
+instantly, and CSS handles the toggle, label, and indicator motion. GSAP adds the
+in-between frames, not the behavior.
+
 Generated presentations have no build step. Optional build-time utilities are
 separate:
 
@@ -318,10 +423,12 @@ npx playwright install chromium
 node scripts/preview-qa.mjs ./my-deck/
 ```
 
-The command captures every slide at 1920×1080, plus representative 1280×720
-and phone-size views. It writes a contact sheet and `qa-report.json` under
-`.frontend-slides-qa/`. The report includes browser and layout issues, plus an
-accessibility preflight for document language/title, image alt attributes,
+The command captures every slide at 1920×1080, plus representative 1280×720,
+390×844 phone, 2560×1080 ultrawide, and 1024×600 short-window views. It writes a
+contact sheet and `qa-report.json` under `.frontend-slides-qa/`. At each viewport
+it also checks that the stage stays fully inside the viewport, remains 16:9, and
+does not introduce page scrolling. The report includes browser and layout issues,
+plus an accessibility preflight for document language/title, image alt attributes,
 control names, arrow-key slide navigation, reduced-motion behavior, SVG names,
 small text, and contrast against confidently identified solid backgrounds.
 Accessibility errors contribute to a failing exit status; small-text and
@@ -445,10 +552,13 @@ top-level directory, ready to upload in Claude Chat.
 | `VERSION` | Semantic version used by the automatic GitHub release workflow |
 | `.github/workflows/release.yml` | Creates a versioned release and attaches `dist/slides.SKILL` |
 | `STYLE_PRESETS.md` | 24 curated style directions |
+| `design-sense.md` | Taste principles, breathing room, composition instincts, and critique priorities |
+| `design-review-checklist.md` | Slide-by-slide critique and delivery QA checklist |
+| `responsive-accessibility-checklist.md` | Stage fitting, chrome, touch, keyboard, and contrast checks |
 | `bold-template-pack/` | 34 optional, deeply specified design systems |
-| `html-template.md` | Presentation markup, button and widget system, GSAP motion layer, and editing patterns |
+| `html-template.md` | Presentation markup, button and widget system, GSAP layer, breathing-room and morph components, and editing patterns |
 | `viewport-base.css` | Required fixed-stage CSS |
-| `animation-patterns.md` | Transition catalog, entrance recipes, GSAP morph patterns, and reduced-motion fallbacks |
+| `animation-patterns.md` | Transition catalog, entrance recipes, breathing motion, interactive morphing, GSAP patterns, and reduced-motion fallbacks |
 | `assets/theme-screenshots/` | Local preview images used in this README |
 | `dist/slides.SKILL` | Claude Chat upload package and automatic GitHub release asset |
 | `scripts/` | PPTX extraction, PDF export, deployment, visual QA, release validation, packaging, and maintenance tools |
@@ -464,6 +574,9 @@ Some template-reference screenshots are also sourced from her
 [`beautiful-html-templates` gallery](https://github.com/zarazhangrui/beautiful-html-templates).
 Their local copies, attribution, and MIT license notice are in
 [`assets/theme-screenshots/`](assets/theme-screenshots/).
+
+The design-sense, review, and responsive references adapt the review method from
+the `design-sense` skill for the constraints of a fixed 16:9 stage.
 
 ## License
 

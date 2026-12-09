@@ -1,6 +1,6 @@
 ---
 name: slides
-description: Create stunning, animation-rich HTML presentations from scratch or by converting PowerPoint files. Use when the user wants to build a presentation, convert a PPT/PPTX to web, or create slides for a talk/pitch. Helps non-designers discover their aesthetic through visual exploration rather than abstract choices.
+description: Create stunning, animation-rich, interactive HTML presentations from scratch or by converting PowerPoint files. Use when the user wants to build a presentation, convert a PPT/PPTX to web, or create slides for a talk/pitch. Keeps decks responsive around a fixed 16:9 stage, gives slides deliberate breathing room, applies taste-led design and interactive morphing, and helps non-designers discover their aesthetic through visual exploration rather than abstract choices.
 ---
 
 # Slides
@@ -13,7 +13,8 @@ Create zero-dependency, animation-rich HTML presentations that run entirely in t
 2. **Design from context** — Choose a cohesive visual direction from the brief, audience, content, and supplied assets. Do not add a generated-preview selection step by default.
 3. **Distinctive Design** — No generic "AI slop." Every presentation must feel custom-crafted.
 4. **Progressive Disclosure** — Read lightweight style indexes first. For bold templates, choose one fitting candidate from metadata, then load only that candidate's full `design.md` before generating.
-5. **Fixed 16:9 Stage (NON-NEGOTIABLE)** — Every deck uses a 1920×1080 slide canvas scaled as a whole to the viewport. Slides must stay 16:9 on every screen, including phones. Do not reflow slide content to fit the device.
+5. **Fixed 16:9 Stage (NON-NEGOTIABLE)** — Every deck uses a 1920×1080 slide canvas scaled as a whole to the viewport. Slides must stay 16:9 on every screen, including phones. Do not reflow slide content to fit the device. "Responsive" means the stage fits and the chrome adapts; it never means restructuring a slide for a narrower screen.
+6. **Air and Intentional Motion** — Give every slide breathing room and reserve one quiet zone; never pack the frame edge to edge. Motion is deliberate: ambient breathing only on decorative layers, and morphs only between two real states of the same object.
 
 ## Design Aesthetics
 
@@ -48,11 +49,14 @@ These invariants apply to EVERY slide in EVERY presentation:
 - Use fixed internal slide measurements at the 1920×1080 design size.
 - Slide visibility must be controlled by `.active` / `.visible` using `visibility`, `opacity`, and `pointer-events` from `viewport-base.css`. Do not use `display: none` / `display: block` for slide switching; later layout classes such as `.slide-content { display: flex; }` can override them and make every slide visible at once.
 - Use `clamp()` only for non-slide UI outside the stage.
+- Recalculate the stage transform on `resize`, `orientationchange`, browser zoom, and `visualViewport` changes (mobile browser chrome and on-screen keyboards alter the usable height).
+- Keep the document locked: no page scroll, no accidental horizontal overflow, no clipped focus rings.
+- Overlays and chrome may use `dvh`, safe-area insets, and fluid widths; slide content may not.
 - Include `prefers-reduced-motion` support; reduced-motion settings must effectively disable nonessential transitions and animations.
 - Unless the user requests no motion, include a consistent slide transition plus purposeful entrance reveals; use `.active` / `.visible` state changes so transitions remain compatible with the fixed-stage controller.
 - Never negate CSS functions directly (`-clamp()`, `-min()`, `-max()` are silently ignored) — use `calc(-1 * clamp(...))` instead
 
-**When generating, read `viewport-base.css` and include its full contents in every presentation.**
+**When generating, read `viewport-base.css` and include its full contents in every presentation.** For responsive fitting, chrome behavior, and accessibility verification, use [responsive-accessibility-checklist.md](responsive-accessibility-checklist.md).
 
 ### Content Density Modes
 
@@ -60,8 +64,8 @@ Ask the user whether this is primarily a reading deck or a speaking deck, then d
 
 | Density mode | Best for | Design behavior |
 | ------------- | -------- | --------------- |
-| **Low density / speaker-led** | Public talks, keynote-style sharing, live explanation | One idea per slide, large type, strong visual hierarchy, generous negative space, 1-3 bullets max, more slides if needed |
-| **High density / reading-first** | Reports, handouts, async review, detailed internal docs | More self-contained slides, structured grids/tables/annotations, 4-8 bullets or 4-6 cards when readable, tighter but still intentional spacing |
+| **Low density / speaker-led** | Public talks, keynote-style sharing, live explanation | One idea per slide, large type, strong visual hierarchy, generous negative space (aim for 45–65% whitespace), 1-3 bullets max, more slides if needed |
+| **High density / reading-first** | Reports, handouts, async review, detailed internal docs | More self-contained slides, structured grids/tables/annotations, 4-8 bullets or 4-6 cards when readable, tighter but still intentional spacing with one clear quiet zone (aim for 25–40% whitespace) |
 
 Baseline limits still apply: no scrolling, no overflow, no overlapping panels, and no text below comfortable reading size. If content exceeds the selected density mode, split it into more slides instead of shrinking until it becomes cramped.
 
@@ -167,10 +171,11 @@ After storyboard approval, choose one visual system that best serves the deck. P
 ### Selection process
 
 1. **Honor explicit direction.** If the user names a preset, template, brand, or visual reference, use it as the primary direction.
-2. **Read the brief and brand kit.** Consider audience, purpose, speaking/reading density, subject matter, supplied images, any explicit brand rules, and the storyboard's slide roles.
-3. **Choose one fitting system.** Consult [STYLE_PRESETS.md](STYLE_PRESETS.md) and, when useful, the compact [bold-template-pack/selection-index.json](bold-template-pack/selection-index.json). Match mood, tone, formality, density, and suitability; treat `best_for` and `avoid_for` as guidance, not hard rules.
-4. **Use custom design only when it fits better.** If the library has no strong match, create a context-specific design system following the Design Aesthetics section. Do not force a template or use generic decorative effects.
-5. **Explain briefly, then proceed.** Tell the user the chosen direction and the reason in a sentence, but do not pause for style approval. The user can still request a change at any point.
+2. **Set the taste bar.** Read [design-sense.md](design-sense.md) and use it to keep the direction deliberate: one focal idea per slide, composition chosen from the content's shape, decoration removed unless it carries meaning. Do not let the selection become a palette swap.
+3. **Read the brief and brand kit.** Consider audience, purpose, speaking/reading density, subject matter, supplied images, any explicit brand rules, and the storyboard's slide roles.
+4. **Choose one fitting system.** Consult [STYLE_PRESETS.md](STYLE_PRESETS.md) and, when useful, the compact [bold-template-pack/selection-index.json](bold-template-pack/selection-index.json). Match mood, tone, formality, density, and suitability; treat `best_for` and `avoid_for` as guidance, not hard rules.
+5. **Use custom design only when it fits better.** If the library has no strong match, create a context-specific design system following the Design Aesthetics section. Do not force a template or use generic decorative effects.
+6. **Explain briefly, then proceed.** Tell the user the chosen direction and the reason in a sentence, but do not pause for style approval. The user can still request a change at any point.
 
 If a bold template is selected, use its `preview.md` only as a lightweight written reference if useful. It is not a generated preview and is not shown as a style-choice gate. Read only the chosen template's full `design.md` in Phase 3 before generating; do not read every template's design file.
 
@@ -914,6 +919,121 @@ If the user's stated needs are mixed, choose the closer of the two modes instead
 
 Never let high density become visual clutter. If a high-density slide starts to overflow, split it or redesign it into a clearer structure.
 
+### Design taste, responsiveness, and the fixed stage
+
+Two things must stay true at once: the deck should look designed, and it should
+fit every screen gracefully.
+
+**Taste pass (during generation).** Read [design-sense.md](design-sense.md) and
+apply its restraint tests as you build:
+
+- Give each slide one focal element and one job. If a slide has three competing
+  focal points, the hierarchy is wrong, not the styling.
+- Choose the composition from the content's shape (statement, split, timeline,
+  comparison, focal image, data moment), not from the same card grid every time.
+- Use color, weight, and spacing for hierarchy before adding borders, shadows,
+  glows, or extra containers.
+- Remove any decorative element that does not change what the slide communicates.
+- Keep one motion language and one component grammar across the whole deck.
+- Do not invent metrics, quotes, links, or logos to fill a composition.
+
+**Responsive pass (required).** The stage model is unchanged: slides stay
+1920×1080 and scale as one object. "Responsive" applies to fitting and chrome:
+
+- Recompute the stage transform on `resize`, `orientationchange`, browser zoom,
+  and `visualViewport` changes. Center the stage; letterbox rather than reflow.
+- Keep the page locked: no scrollbars, no stray horizontal overflow, no clipped
+  focus rings.
+- Chrome, the welcome screen, and edit overlays may use fluid widths, `dvh`,
+  `clamp()`, and safe-area insets. Slide content must stay in stage pixels.
+- Verify the stage at ultrawide, short-window, portrait-phone, and zoomed
+  viewports, and confirm the current slide is preserved across a resize.
+- Controls must remain reachable after scaling. Prefer controls outside the stage
+  for anything requiring precision.
+
+Use [responsive-accessibility-checklist.md](responsive-accessibility-checklist.md)
+for the concrete verification steps and [design-review-checklist.md](design-review-checklist.md)
+before delivery.
+
+### Breathing room
+
+Let the deck breathe. Air is hierarchy: space groups, separates, and signals
+importance more quietly than borders or color.
+
+- Reserve an outer safe margin of `96–120px` at 1920×1080; never below `72px`. Keep
+  it identical across slides so the frame feels stable.
+- Reuse an 8px spacing scale: `8, 12, 16, 24, 32, 48, 64, 96`. Do not sprinkle
+  arbitrary gaps.
+- Headline → body `28–48px`; within a group `24–32px`; between groups `48–72px`;
+  between sections `64–96px`.
+- Card padding `32–40px`; card gutters `24–32px`; text inset over imagery `≥96px`
+  plus a scrim.
+- Body line height `1.45–1.6`; headings `1.1–1.2`; display `0.95–1.05`.
+- Keep body copy to `30–45` characters per line. A paragraph that spans the full
+  stage width is unreadable, no matter how good the font is.
+- Reserve one dominant quiet zone per slide. Do not fill every corner.
+- Target whitespace by density: speaker-led `45–65%`, reading-first `25–40%`.
+- Apply the breathing test: remove about 20% of the content or one element. If the
+  message survives, keep it removed.
+- Never fix crowding by shrinking type. Split the slide, cut copy, or move detail
+  into a widget.
+
+### Ambient breathing motion (optional)
+
+A single slow loop can keep a slide from feeling frozen, but it is atmosphere, not
+decoration:
+
+- Use `6–10s`, alternating, with `scale ≤ 1.018`, `opacity ≥ 0.9`, and
+  `translate ≤ 6px`.
+- Apply it to decorative layers only: a background shape, a soft gradient field, an
+  abstract motif. Never to text, controls, or anything the reader must track.
+- One breathing element per slide at most.
+- Pause it when the slide is inactive; disable it entirely under
+  `prefers-reduced-motion`.
+- Never place breathing motion behind body copy or a data table.
+
+### Interactive morphing
+
+A morph is a state change of one object, not a transition between two elements.
+Use it when the relationship matters: the same card opening, the same label
+swapping, the same indicator sliding.
+
+Standard morph targets:
+
+| Target | Rest → active | Technique |
+| --- | --- | --- |
+| Card | Summary tile → detail panel | Flip geometry + class swap |
+| Button | Idle label → "Copied"/"Following" | Label stack, `yPercent` |
+| Toggle | Off thumb → on thumb | `translateX` + color |
+| Accordion | Closed → open panel | `grid-template-rows: 0fr → 1fr` |
+| Tabs | Indicator on A → on B | Animate `x` + `width` |
+| Image | Wide crop → tall crop | Flip + `object-position` |
+| Hotspot | Pin → detail popover | Scale from pin origin |
+| Icon | Play → pause | Path morph or crossfade |
+| Counter | 0 → final value | Tween a proxy object |
+
+Morph rules:
+
+- Both states must exist in CSS. JavaScript only toggles state; it does not invent
+  layout inline.
+- Keep the surrounding layout still. With GSAP Flip use `absolute: true`,
+  `nested: true`, and `prune: true` so siblings do not jump.
+- Use `240–620ms` and one ease family (`power2.inOut` / `power3.inOut` for state
+  changes). Reserve `back`/`elastic` for a single deliberate playful accent.
+- Never animate font size during a morph; it reflows neighbors. Swap labels inside
+  a fixed-size slot or animate a transform.
+- Trigger from click, tap, or keyboard—not hover alone. Keep focus visible and
+  restore it to the trigger when a panel closes.
+- The collapsed state must still be understandable on its own. A morph may reveal
+  detail; it must not hide the point.
+- Under reduced motion, apply the final state instantly with no tween.
+- Do not chain unrelated morphs. One morph at a time per region.
+
+See [animation-patterns.md](animation-patterns.md#ambient-breathing-motion) and
+[animation-patterns.md](animation-patterns.md#interactive-morphing) for recipes,
+and [html-template.md](html-template.md#breathing-room-and-morphing-components)
+for working components.
+
 ### Optional speaker notes and rehearsal timing
 
 Create speaker notes only when requested or accepted by the user. Keep them separate from visible slide copy: save a companion `speaker-notes.md` beside the HTML deck, with entries keyed by slide number and title. For each slide, include a concise speaking cue, useful transition, and any evidence, pronunciation, or caveat the presenter should remember. Do not turn notes into a verbatim script unless asked.
@@ -939,14 +1059,17 @@ If Phase 2 selected a custom visual direction, define its fonts, palette, spacin
 
 **Before generating, read these supporting files:**
 
-- [html-template.md](html-template.md) — HTML architecture and JS features
+- [design-sense.md](design-sense.md) — Taste, composition instincts, and critique priorities
+- [html-template.md](html-template.md) — HTML architecture, button/widget system, and JS features
 - [viewport-base.css](viewport-base.css) — Mandatory CSS (include in full)
 - [animation-patterns.md](animation-patterns.md) — Animation reference for the chosen feeling
+- [responsive-accessibility-checklist.md](responsive-accessibility-checklist.md) — Stage fitting, chrome, and accessibility verification
 
 **Key requirements:**
 
 - Single self-contained HTML file, all CSS/JS inline. The one exception is the optional GSAP CDN script pair, which must degrade cleanly.
 - Reuse one button system and one widget grammar across the deck; do not invent a new control style per slide.
+- Make the deck responsive at the fit/chrome level: uniform stage scaling, refit on resize and orientation change, fluid overlays with safe-area support, and no page overflow. Do not reflow slide content.
 - Include the FULL contents of viewport-base.css in the `<style>` block
 - Use fonts from Fontshare or Google Fonts — never system fonts
 - Add detailed comments explaining each section
@@ -972,10 +1095,11 @@ When converting PowerPoint files:
 
 Before calling a deck finished or offering export/deployment, perform a final review of the actual rendered output:
 
-1. **Inspect the deck** — Review every slide at presentation size and the generated contact sheet. Check representative landscape and phone-sized captures for clipped text, overlap, visual hierarchy, consistency, and legibility. Verify images load and navigation/animations behave in a browser.
+1. **Inspect the deck** — Review every slide at presentation size and the generated contact sheet. Check representative landscape and phone-sized captures for clipped text, overlap, visual hierarchy, consistency, and legibility. Verify images load and navigation/animations behave in a browser. Walk through [design-review-checklist.md](design-review-checklist.md) and [responsive-accessibility-checklist.md](responsive-accessibility-checklist.md) rather than relying on impressions.
 2. **Resolve QA findings** — Fix browser errors, missing assets, layout defects, and accessibility errors. Review accessibility warnings in context; when a warning is intentionally retained, note why it is acceptable. If a content, layout, interaction, or motion change is made, rerun the relevant checks and inspect affected slides again.
-3. **Be transparent about coverage** — Never say automated or visual QA passed unless it was run. If Playwright is unavailable, report that and do the manual browser review; if neither can be done, identify review as outstanding rather than implying completion.
-4. **Show the user the result** — Share the HTML deck and, when available, the contact sheet and `qa-report.json`. Summarize what was checked, any unresolved warnings, and any limitations. Invite revisions or confirmation before proceeding with optional export or deployment.
+3. **Check the fit** — Confirm the stage is fully visible and centered at 1920×1080, 1280×720, a portrait phone, and an ultrawide window; resize the browser and rotate the device to confirm the stage refits and keeps the current slide. Confirm no page-level scroll and that chrome is reachable.
+4. **Be transparent about coverage** — Never say automated or visual QA passed unless it was run. If Playwright is unavailable, report that and do the manual browser review; if neither can be done, identify review as outstanding rather than implying completion.
+5. **Show the user the result** — Share the HTML deck and, when available, the contact sheet and `qa-report.json`. Summarize what was checked, any unresolved warnings, and any limitations. Invite revisions or confirmation before proceeding with optional export or deployment.
 
 ### Revision loop
 
@@ -1104,8 +1228,11 @@ This captures each slide as a screenshot and combines them into a PDF. Perfect f
 | [bold-template-pack/templates/*/preview.md](bold-template-pack/templates/) | Optional written style summaries for explicitly requested comparisons | Phase 2 only when useful |
 | [bold-template-pack/templates/*/design.md](bold-template-pack/templates/) | Full design recipe for the one selected bold template | Phase 3 before generation |
 | [viewport-base.css](viewport-base.css)             | Mandatory fixed-stage CSS — copy into every presentation             | Phase 3 (generation)      |
+| [design-sense.md](design-sense.md)                 | Taste principles, breathing room, composition instincts, critique priorities | Phase 2 and Phase 3       |
+| [design-review-checklist.md](design-review-checklist.md) | Slide-by-slide critique and delivery QA checklist               | Phase 5 (review)          |
+| [responsive-accessibility-checklist.md](responsive-accessibility-checklist.md) | Stage fitting, chrome, touch, keyboard, and contrast verification | Phase 3 and Phase 5 |
 | [html-template.md](html-template.md)               | HTML structure, button and widget system, GSAP layer, code quality standards | Phase 3 (generation)      |
-| [animation-patterns.md](animation-patterns.md)     | CSS/JS animation snippets, GSAP morph recipes, effect-to-feeling guide | Phase 3 (generation)      |
+| [animation-patterns.md](animation-patterns.md)     | CSS/JS animation snippets, breathing motion, interactive morphing, GSAP morph recipes, effect-to-feeling guide | Phase 3 (generation)      |
 | [scripts/extract-pptx.py](scripts/extract-pptx.py) | Python script for PPT content extraction                             | Phase 4 (conversion)      |
 | [scripts/deploy.sh](scripts/deploy.sh)             | Deploy slides to Vercel for instant sharing                          | Phase 6 (sharing)         |
 | [scripts/export-pdf.sh](scripts/export-pdf.sh)     | Export slides to PDF                                                 | Phase 6 (sharing)         |

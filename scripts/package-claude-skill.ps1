@@ -45,7 +45,10 @@ try {
         'SKILL.md',
         'STYLE_PRESETS.md',
         'animation-patterns.md',
+        'design-review-checklist.md',
+        'design-sense.md',
         'html-template.md',
+        'responsive-accessibility-checklist.md',
         'viewport-base.css'
     )
     foreach ($name in $skillFiles) {

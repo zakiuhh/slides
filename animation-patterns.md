@@ -407,6 +407,208 @@ if (canTilt) {
 }
 ```
 
+## Ambient breathing motion
+
+Breathing motion gives a slide quiet life without competing with the message. It
+belongs on decorative layers only—never on text, never behind body copy, and never
+on more than one element per slide.
+
+```css
+/* Slow, low-amplitude idle motion for a decorative layer. */
+.breathing {
+    transform-origin: center;
+    animation: breathe 8s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+}
+
+@keyframes breathe {
+    from { transform: scale(1); opacity: 0.92; }
+    to   { transform: scale(1.018); opacity: 1; }
+}
+
+/* Pause on slides that are not active so off-screen loops cost nothing. */
+.slide:not(.active) .breathing {
+    animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .breathing {
+        animation: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+    }
+}
+```
+
+Rules:
+
+- Keep the cycle 6–10s. Faster reads as pulsing or alarm.
+- Keep amplitude tiny: scale ≤ 1.02, opacity ≥ 0.9, translate ≤ 6px.
+- One breathing element per slide; two loops fight each other.
+- Do not breathe text, buttons, controls, or anything the reader must track.
+- Disable it under reduced motion and pause it when the slide deactivates.
+
+## Interactive morphing
+
+A morph animates the same object from one real state to another. It is different
+from a transition between two different elements. Use it to show that state
+changed, not to decorate a click.
+
+### Morph vocabulary
+
+| Target | Collapsed / rest state | Expanded / active state | Technique |
+| --- | --- | --- | --- |
+| Card | Compact summary tile | Detail panel with more copy | Flip geometry + class swap |
+| Button | Idle label | "Copied" / "Following" label | Label stack, `yPercent` |
+| Toggle | Off thumb at left | On thumb at right | `translateX` + color |
+| Accordion | Chevron down, panel closed | Chevron up, panel open | Rotate chevron, grid-rows |
+| Tabs | Indicator over tab A | Indicator over tab B | Animate `x` + `width` |
+| Image | Wide crop | Tall/zoomed crop | Flip + `object-position` |
+| Hotspot | Small numbered pin | Open detail popover | Scale from pin origin |
+| Icon | Play glyph | Pause glyph | Path morph or crossfade |
+| Counter | 0 | Final value | Tween a proxy object |
+
+### Choreography rules
+
+- Both states must exist in CSS. The script toggles a class; it does not invent
+  layout inline.
+- Surrounding elements must not shift. During a Flip, use `absolute: true` so the
+  morphed element leaves the flow for the duration of the tween.
+- Animate one morph at a time per region. Two simultaneous morphs split attention.
+- 240–620ms is the useful range. Longer reads as sluggish, shorter as a glitch.
+- Use the deck's existing ease. `power2.inOut` / `power3.inOut` suit state changes;
+  `back.out` or `elastic.out` only for a deliberate playful accent.
+- Trigger from click, tap, or keyboard. Hover alone is not a trigger.
+- Keep focus visible and restore it to the trigger when a panel closes.
+- Under reduced motion, apply the end state instantly with no tween.
+
+### 1. Card expand (Flip, with fallback)
+
+```javascript
+function toggleCard(card) {
+    const canFlip = window.gsap && window.Flip
+        && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!canFlip) {
+        card.classList.toggle('is-expanded');
+        return;
+    }
+
+    const state = Flip.getState(card, { props: 'borderRadius,padding,boxShadow' });
+    card.classList.toggle('is-expanded');
+    Flip.from(state, {
+        duration: 0.55,
+        ease: 'power3.inOut',
+        absolute: true,
+        nested: true,
+        prune: true
+    });
+}
+```
+
+```css
+.morph-card {
+    transition: border-radius 0.25s ease, background-color 0.25s ease;
+}
+.morph-card .morph-card__detail { display: none; }
+.morph-card.is-expanded .morph-card__detail { display: block; }
+```
+
+The CSS fallback swaps states instantly, which is correct under reduced motion.
+
+### 2. Accordion panel (CSS only, no GSAP)
+
+Animating `height: auto` is not possible in CSS, but `grid-template-rows` is:
+
+```css
+.accordion__panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.accordion__panel > * { overflow: hidden; }
+.accordion__item.is-open .accordion__panel { grid-template-rows: 1fr; }
+```
+
+Keep the panel's content `overflow: hidden` so the collapse clips cleanly. Use
+`hidden`/`aria-expanded` state for assistive technology; do not rely on the visual
+collapse alone.
+
+### 3. Toggle thumb morph
+
+```css
+.toggle__track {
+    position: relative;
+    width: 88px;
+    height: 48px;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    transition: background-color 0.3s ease;
+}
+.toggle__thumb {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                width 0.2s ease;
+}
+.toggle[aria-pressed="true"] .toggle__track { background: var(--accent); }
+.toggle[aria-pressed="true"] .toggle__thumb { transform: translateX(40px); }
+```
+
+A small width squash on press (40px → 48px) makes the thumb feel physical without
+changing the control's footprint.
+
+### 4. Icon morph (stroke path)
+
+```javascript
+function morphIcon(path, nextD) {
+    if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        path.setAttribute('d', nextD);
+        return;
+    }
+    gsap.to(path, { attr: { d: nextD }, duration: 0.35, ease: 'power2.inOut' });
+}
+```
+
+Only morph paths with compatible command structure. For unlike glyphs, crossfade
+two icons with a slight rotation instead of a path morph.
+
+### 5. Image crop morph
+
+```javascript
+function changeCrop(frame, className) {
+    const canFlip = window.gsap && window.Flip
+        && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!canFlip) { frame.classList.toggle(className); return; }
+
+    const state = Flip.getState(frame);
+    frame.classList.toggle(className);
+    Flip.from(state, { duration: 0.5, ease: 'power3.inOut', absolute: true });
+}
+```
+
+```css
+.image-frame { transition: aspect-ratio 0.2s ease; }
+.image-frame.is-portrait { aspect-ratio: 4 / 5; }
+```
+
+Pair the geometry change with `object-position` so the subject stays in frame.
+
+### Guardrails
+
+- A morph must not hide essential copy. The collapsed state still has to be
+  understandable on its own.
+- Do not morph a text block's font size; it reflows neighbors. Animate a transform
+  or swap the label in a fixed-size slot instead.
+- Keep focus order stable. If a panel opens above the trigger, move focus into it
+  and restore it on close.
+- No morph without a real state change. If both states look identical, delete it.
+
 ## GSAP morphing motion (optional)
 
 GSAP is a progressive enhancement. Load it from a pinned CDN URL, guard every entry point on `window.gsap`, and keep the CSS motion system as the fallback. If the script is blocked, the deck must remain complete and readable.
@@ -618,5 +820,10 @@ states.
 | Widget state leaks between slides | Reset the widget in the slide-change handler, or scope its state to the slide element. |
 | Tab keyboard navigation broken | Roving `tabindex` is required; only the selected tab should be `tabIndex = 0`. |
 | Button label swap causes layout shift | Stack both labels in one grid cell and animate `yPercent`/`opacity` only. |
+| Morph makes nearby content jump | Use Flip `absolute: true`, keep both states in CSS classes, and avoid animating layout properties. |
+| Morph feels violent or sluggish | Keep it 240–620ms with `power2.inOut`/`power3.inOut`; reserve elastic curves for one playful accent. |
+| Text reflows during a morph | Never animate font size; swap labels inside a fixed-size slot or animate a transform instead. |
+| Ambient breathing distracts | Remove it from text and controls, lower the amplitude, or drop it; it is optional atmosphere. |
+| Breathing keeps running off-screen | Pause it via `.slide:not(.active)` or stop the animation when the slide deactivates. |
 | Mobile or low-power issues | Remove blur, large clip-paths, hover tilt, and unnecessary layers; test on a touch-sized viewport. |
 | Performance issues | Prefer `transform` and `opacity`, avoid animating layout properties, and use `will-change` only after profiling. |

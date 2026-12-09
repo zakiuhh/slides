@@ -40,7 +40,8 @@ required.
 - **A reading deck** with more context, comparisons, tables, and explanatory detail
 - **A web version of a PowerPoint** that preserves extracted text, images, and speaker notes for the redesign process
 - **An improvement pass** on an existing HTML presentation, including layout and overflow fixes
-- **Interactive moments** such as theme-matched buttons, links with underline-reveal animations, navigation, tabs, or expandable details when they help the audience; UI controls stay invisible by default and a first-time welcome screen confirms the reader understands them before the deck begins
+- **Interactive moments** such as theme-matched buttons, links with underline-reveal animations, navigation, tabs, expands, comparison toggles, filter chips, hotspots, and stat counters; UI controls stay invisible by default and a first-time welcome screen confirms the reader understands them before the deck begins
+- **Buttery morphing motion** when it serves the content: GSAP Flip card morphs, label swaps, segmented indicators, SVG path morphs, and damped settles, added as progressive enhancement with a CSS fallback
 - **A shareable deliverable** as a browser-ready HTML file, PDF, or reviewed screenshot set
 
 The generated deck is a single HTML file with inline CSS and JavaScript. It runs
@@ -57,11 +58,13 @@ whole instead of reflowing the layout on smaller screens.
 3. **Select a visual direction.** The agent chooses one fitting theme or design
    system from the approved brief, honoring any style or brand rules you named.
 4. **Build the deck.** Carry the approved story and selected style across opening,
-   section, content, data, quote, and closing slides. Add functional, theme-matched
-   buttons or interactions where useful, plus a separate speaker-notes companion
-   when requested. Deck chrome stays invisible by default and appears on interaction,
-   and a first-time welcome screen walks the reader through the controls and requires
-   confirmation before the slides begin.
+   section, content, data, quote, and closing slides. Use one button system with
+   primary, secondary, ghost, and link variants, and add tabs, accordions, toggles,
+   hotspots, or counters only where they make the content clearer. Deck chrome stays
+   invisible by default and appears on interaction, and a first-time welcome screen
+   walks the reader through the controls and requires confirmation before the slides
+   begin. Optional GSAP morphing is layered on top as progressive enhancement, and a
+   separate speaker-notes companion is added when requested.
 5. **Review and refine.** Inspect screenshots and motion for clipping, overlap,
    weak hierarchy, accessibility, and browser errors. Make focused revisions,
    preserving approved story and style choices unless asked to change them.
@@ -266,8 +269,37 @@ reading or decorate every element. Reduced-motion preferences disable
 nonessential movement. See [`animation-patterns.md`](animation-patterns.md) for
 examples and guidance.
 
-Generated presentations have no runtime dependencies. Optional build-time
-utilities are separate:
+### Interactive controls and widgets
+
+Decks use a single token-driven control system instead of one-off styles:
+
+- **Buttons** come in primary, secondary, ghost, and link variants, with small
+  and large sizes, icon support, and full hover, focus, active, disabled, and
+  pressed states. The same classes style either a `<button>` or an `<a>`, so a
+  link can look like a button without losing link semantics.
+- **Links** use a drawing underline that sweeps in on hover or keyboard focus
+  and exits from the same side, rather than a static underline.
+- **Widgets** are added only when they carry meaning: tabs with arrow-key
+  navigation, accordions, comparison toggles, filter chips, image hotspots, and
+  stat counters. Each widget keeps its own state, fits inside the fixed stage,
+  and works with mouse, keyboard, touch, and reduced motion.
+
+### Optional GSAP morphing
+
+For motion that CSS handles poorly—a card expanding into a detail panel, a label
+swapping inside a button, an indicator sliding between tabs, an SVG path changing
+shape, or a number counting up—the skill can layer on GSAP. It is always
+progressive enhancement:
+
+- Loaded from a pinned CDN URL at the end of the document, with no build step.
+- Every entry point is guarded on `window.gsap` and `prefers-reduced-motion`.
+- The deck stays complete, readable, and navigable if the script is blocked or
+  JavaScript is unavailable.
+- Slide visibility is still owned by the CSS `.active` / `.visible` classes, so
+  GSAP never becomes a requirement for showing content.
+
+Generated presentations have no build step. Optional build-time utilities are
+separate:
 
 - PowerPoint extraction uses Python and `python-pptx`.
 - PDF export uses Playwright and Chromium.
@@ -414,9 +446,9 @@ top-level directory, ready to upload in Claude Chat.
 | `.github/workflows/release.yml` | Creates a versioned release and attaches `dist/slides.SKILL` |
 | `STYLE_PRESETS.md` | 24 curated style directions |
 | `bold-template-pack/` | 34 optional, deeply specified design systems |
-| `html-template.md` | Presentation markup, navigation, and editing patterns |
+| `html-template.md` | Presentation markup, button and widget system, GSAP motion layer, and editing patterns |
 | `viewport-base.css` | Required fixed-stage CSS |
-| `animation-patterns.md` | Transition catalog and entrance recipes, including complex motion and reduced-motion fallbacks |
+| `animation-patterns.md` | Transition catalog, entrance recipes, GSAP morph patterns, and reduced-motion fallbacks |
 | `assets/theme-screenshots/` | Local preview images used in this README |
 | `dist/slides.SKILL` | Claude Chat upload package and automatic GitHub release asset |
 | `scripts/` | PPTX extraction, PDF export, deployment, visual QA, release validation, packaging, and maintenance tools |

@@ -407,6 +407,156 @@ if (canTilt) {
 }
 ```
 
+## GSAP morphing motion (optional)
+
+GSAP is a progressive enhancement. Load it from a pinned CDN URL, guard every entry point on `window.gsap`, and keep the CSS motion system as the fallback. If the script is blocked, the deck must remain complete and readable.
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js" defer></script>
+```
+
+```javascript
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hasGsap = () => Boolean(window.gsap) && !reduceMotion;
+
+if (window.gsap && window.Flip) gsap.registerPlugin(Flip);
+```
+
+### When GSAP is worth it
+
+| Situation | Use | Why not CSS |
+|---|---|---|
+| Two DOM states of the same element (card ↔ detail) | Flip | CSS cannot tween between two layouts |
+| Tab or segmented indicator moving and resizing | `gsap.to` on `width`/`x` | Keyframes need fixed sizes |
+| Button label swapping in place | Timeline on a label stack | Sequencing plus mid-state control |
+| SVG path changing shape | `attr: { d }` | `d` is not a CSS transition property |
+| Number counting up | Tween a proxy object | Requires per-frame JS |
+| Damped, spring-like settle | `elastic.out` / `back.out` | Cubic-bezier is hard to tune |
+
+Use CSS for fades, lifts, masks, and simple staggers. Do not port every reveal to GSAP.
+
+### 1. Flip: card morph
+
+```javascript
+function expandCard(card) {
+    if (!hasGsap() || !window.Flip) { card.classList.toggle('is-expanded'); return; }
+    const state = Flip.getState(card, { props: 'borderRadius,padding,boxShadow' });
+    card.classList.toggle('is-expanded');
+    Flip.from(state, {
+        duration: 0.62,
+        ease: 'power3.inOut',
+        absolute: true,
+        nested: true,
+        prune: true
+    });
+}
+```
+
+Keep both states in CSS. Flip reads the "before" geometry, applies your class, then animates to the "after" geometry. Do not build DOM mid-morph.
+
+### 2. Segmented control / tab indicator morph
+
+```javascript
+function morphIndicator(indicator, tab) {
+    if (!hasGsap()) {
+        indicator.style.width = `${tab.offsetWidth}px`;
+        indicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+        return;
+    }
+    gsap.to(indicator, {
+        width: tab.offsetWidth,
+        x: tab.offsetLeft,
+        duration: 0.5,
+        ease: 'power3.out',
+        overwrite: 'auto'
+    });
+}
+```
+
+This is one of the few places where animating `width` is acceptable, because the element is a decorative indicator with no layout siblings.
+
+### 3. Button label morph
+
+```javascript
+function morphLabel(button, showSecond) {
+    const labels = button.querySelectorAll('.btn__labels > *');
+    if (!hasGsap()) {
+        labels.forEach((label, i) => { label.style.opacity = String((i === 1) === showSecond); });
+        return;
+    }
+    gsap.to(labels, {
+        yPercent: (i) => (i === (showSecond ? 0 : 1) ? -110 : 0),
+        opacity: (i) => (i === (showSecond ? 1 : 0) ? 1 : 0),
+        duration: 0.42,
+        ease: 'power3.inOut',
+        overwrite: 'auto'
+    });
+}
+```
+
+The labels share one grid cell, so the button keeps its size while the text swaps.
+
+### 4. SVG path morph
+
+```javascript
+function morphPath(path, target) {
+    const d = target.getAttribute('d');
+    if (!hasGsap()) { path.setAttribute('d', d); return; }
+    gsap.to(path, { attr: { d }, duration: 0.7, ease: 'power2.inOut' });
+}
+```
+
+Paths must have compatible command structure for a clean morph. Keep a static end state for reduced motion.
+
+### 5. Counter
+
+```javascript
+function countTo(element, value) {
+    if (!hasGsap()) { element.textContent = value.toLocaleString(); return; }
+    const state = { n: 0 };
+    gsap.to(state, {
+        n: value,
+        duration: 1.1,
+        ease: 'power2.out',
+        snap: { n: 1 },
+        onUpdate: () => { element.textContent = Math.round(state.n).toLocaleString(); }
+    });
+}
+```
+
+### 6. Per-slide timeline with cleanup
+
+```javascript
+const slides = document.querySelectorAll('.slide');
+const contexts = new WeakMap();
+
+function enterSlide(slide) {
+    if (!hasGsap()) return;
+    contexts.set(slide, gsap.context(() => {
+        gsap.from(slide.querySelectorAll('.reveal'), {
+            y: 26, opacity: 0, duration: 0.55, ease: 'power3.out', stagger: 0.06
+        });
+    }, slide));
+}
+
+function leaveSlide(slide) {
+    const context = contexts.get(slide);
+    if (context) { context.revert(); contexts.delete(slide); }
+}
+```
+
+Call `leaveSlide()` when a slide deactivates and `enterSlide()` when it becomes active. Reverting prevents a returning slide from fighting its CSS `.visible` state.
+
+### Guardrails
+
+- Never let slide visibility depend on a GSAP callback. `.active` / `.visible` still own visibility.
+- Animate one element with either CSS or GSAP, not both.
+- Keep animations off the critical path: content must be readable before any tween starts.
+- Avoid `ScrollTrigger` in the fixed-stage deck; there is no page scroll. Use slide lifecycle hooks instead.
+- Verify plugin licensing for the version you pin, and prefer core + Flip.
+- Re-test with the CDN blocked, with JS disabled, and with reduced motion enabled.
+
 ## Reduced motion and reliable fallbacks
 
 Include a presentation-specific reduced-motion override in addition to the
@@ -463,5 +613,10 @@ states.
 | Entrance animations not triggering | Verify `.visible` reaches the slide and reveal selectors match the markup. |
 | Content stays hidden with reduced motion | Set visible final states in the reduced-motion override; do not rely on animation completion. |
 | Motion feels busy | Remove effects before shortening them; keep one signature transition and one hero reveal per section. |
+| GSAP morph does not run | Confirm the pinned CDN script loaded, `window.gsap` exists, and the plugin was registered before use. |
+| Content disappears without GSAP | Remove `opacity: 0` from the final CSS state; the fallback branch must apply the end state synchronously. |
+| Widget state leaks between slides | Reset the widget in the slide-change handler, or scope its state to the slide element. |
+| Tab keyboard navigation broken | Roving `tabindex` is required; only the selected tab should be `tabIndex = 0`. |
+| Button label swap causes layout shift | Stack both labels in one grid cell and animate `yPercent`/`opacity` only. |
 | Mobile or low-power issues | Remove blur, large clip-paths, hover tilt, and unnecessary layers; test on a touch-sized viewport. |
 | Performance issues | Prefer `transform` and `opacity`, avoid animating layout properties, and use `will-change` only after profiling. |

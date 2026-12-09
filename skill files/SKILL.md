@@ -9,7 +9,7 @@ Create zero-dependency, animation-rich HTML presentations that run entirely in t
 
 ## Core Principles
 
-1. **Zero Dependencies** — Single HTML files with inline CSS/JS. No npm, no build tools.
+1. **Zero Build, Single File** — One HTML file with inline CSS/JS. No npm install, no bundler, no build step. The only permitted runtime JavaScript dependency is an optional, CDN-loaded animation library (GSAP); treat it as progressive enhancement, never as a requirement for reading or navigating the deck.
 2. **Design from context** — Choose a cohesive visual direction from the brief, audience, content, and supplied assets. Do not add a generated-preview selection step by default.
 3. **Distinctive Design** — No generic "AI slop." Every presentation must feel custom-crafted.
 4. **Progressive Disclosure** — Read lightweight style indexes first. For bold templates, choose one fitting candidate from metadata, then load only that candidate's full `design.md` before generating.
@@ -191,6 +191,7 @@ Unless the user requests a static deck, every presentation must include both a s
 - Trigger slide transitions through `.active` / `.visible` classes. Never switch slides with `display: none`; it prevents the outgoing slide from transitioning and can disrupt layout.
 - Respect `prefers-reduced-motion`; the reduced-motion stylesheet must remove nonessential movement and transition delays.
 - Test navigation in both directions and inspect transitions in the browser. Static screenshots are not enough to confirm timing or that the outgoing slide is layered correctly.
+- **GSAP is an optional enhancement layer, not the motion system itself.** Keep the CSS transition and reveal system as the baseline. Add GSAP only where it earns its weight: morphing between two real states, physical settles, coordinated multi-element choreography, or Flip-based layout morphs. If the CDN fails or reduced motion is on, the deck must still look intentional; see [animation-patterns.md](animation-patterns.md#gsap-morphing-motion-optional).
 
 If images were provided, the approved storyboard already incorporates them from Step 1.3. If not, CSS-generated visuals (gradients, shapes, patterns) provide visual interest — this is a fully supported first-class path.
 
@@ -210,9 +211,124 @@ Keep interactions inside the fixed 1920×1080 stage without causing reflow, over
 
 #### Buttons and link underline animations
 
-Use themed buttons for calls to action and in-page navigation (jump to another slide or section), and semantic `<a>` links for external resources. Match buttons to the theme's typography, palette, and radius. Give every control hover, focus, active, and disabled states; never rely on hover alone.
+Design one button system and reuse it. Do not hand-style each button separately.
 
-Style links so the underline draws in on hover instead of using a static `text-decoration: underline`:
+**Markup rules**
+
+| Need | Element | Class |
+| --- | --- | --- |
+| Go to another site or resource | `<a href>` | `.btn .btn--primary` |
+| Jump to a slide / section | `<a href="#slide-4">` or `<button data-slide-index="4">` | `.btn .btn--secondary` |
+| In-page action (toggle, filter, reveal, play) | `<button type="button">` | `.btn .btn--ghost` |
+| Inline link inside prose | `<a href>` | `.deck-link` |
+| Compact text action with an arrow | `<a>` or `<button>` | `.btn--link` |
+
+A link can look like a button and a button can look like a link, but the semantics must match the behavior. Never attach navigation to a `<button>` without JS, and never use an `<a href="#">` as a fake button.
+
+**Variants**
+
+- `--primary`: the single most important action on the slide. Filled with `--accent`, high contrast. One per slide.
+- `--secondary`: supporting actions. Outlined or tinted surface; same size and radius as primary.
+- `--ghost`: low-emphasis actions, icon buttons, and controls inside dense content.
+- `--link`: text-only action with a trailing arrow that slides on hover.
+- `--danger` (optional): destructive or cautionary actions only, using a dedicated `--danger` token.
+
+Sizes: `.btn--sm` (48px tall at stage size), default (64px), `.btn--lg` (76px). Keep at least 64px height and 28px horizontal padding at 1920×1080 so controls stay usable once the stage scales down. Never animate width, padding, or font size on hover; animate color, transform, and shadow only.
+
+```css
+/* === BUTTON SYSTEM === */
+.btn {
+    --btn-bg: transparent;
+    --btn-fg: var(--text-primary);
+    --btn-border: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 64px;
+    padding: 0 32px;
+    border: 1px solid var(--btn-border);
+    border-radius: var(--btn-radius, 10px);
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-family: var(--font-body);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.25s var(--ease-out-expo),
+                color 0.25s var(--ease-out-expo),
+                border-color 0.25s var(--ease-out-expo),
+                transform 0.25s var(--ease-out-expo),
+                box-shadow 0.25s var(--ease-out-expo);
+}
+
+.btn--primary {
+    --btn-bg: var(--accent);
+    --btn-fg: var(--bg-primary);
+    --btn-border: var(--accent);
+    box-shadow: 0 8px 24px var(--accent-glow, transparent);
+}
+.btn--secondary {
+    --btn-fg: var(--accent);
+    --btn-border: var(--accent);
+}
+.btn--ghost {
+    --btn-bg: var(--bg-secondary);
+    --btn-fg: var(--text-primary);
+    --btn-border: rgba(255, 255, 255, 0.14);
+}
+.btn--link {
+    min-height: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+}
+.btn--sm { min-height: 48px; padding: 0 22px; font-size: 18px; }
+.btn--lg { min-height: 76px; padding: 0 40px; font-size: 24px; }
+
+.btn:hover { transform: translateY(-2px); }
+.btn--primary:hover { filter: brightness(1.06); }
+.btn--secondary:hover,
+.btn--ghost:hover { --btn-bg: rgba(255, 255, 255, 0.06); }
+
+.btn:active { transform: translateY(0) scale(0.985); }
+
+.btn:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: var(--btn-radius, 10px);
+}
+
+.btn[disabled],
+.btn[aria-disabled="true"] {
+    opacity: 0.45;
+    pointer-events: none;
+    transform: none;
+}
+
+.btn__icon { width: 22px; height: 22px; flex: none; }
+.btn__arrow { transition: transform 0.25s var(--ease-out-expo); }
+.btn--link:hover .btn__arrow { transform: translateX(6px); }
+
+/* Morph-ready label stack: GSAP can swap labels without layout shift. */
+.btn__labels { display: grid; }
+.btn__labels > * { grid-area: 1 / 1; }
+.btn__labels > *:last-child { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+    .btn,
+    .btn__arrow { transition: none; }
+    .btn:hover { transform: none; }
+}
+```
+
+**Link underline animation**
+
+Keep inline links subtle: the underline draws in rather than appearing all at once.
 
 ```css
 .deck-link {
@@ -227,23 +343,286 @@ Style links so the underline draws in on hover instead of using a static `text-d
     position: absolute;
     left: 0;
     bottom: -3px;
-    width: 0;
+    width: 100%;
     height: 2px;
-    background: var(--accent);
-    transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .deck-link:hover::after,
 .deck-link:focus-visible::after {
-    width: 100%;
+    transform: scaleX(1);
+    transform-origin: left center;
 }
 @media (prefers-reduced-motion: reduce) {
-    .deck-link::after { transition: none; }
-    .deck-link:hover::after,
-    .deck-link:focus-visible::after { width: 100%; transition: none; }
+    .deck-link::after { transition: none; transform: scaleX(1); }
 }
 ```
 
-Use `<a class="deck-link" href="..." target="_blank" rel="noopener">` for links the user supplied or verified, and `<button type="button">` for actions that change the deck (for example, jumping to a slide). Never invent link destinations.
+Use the left/right transform-origin swap so the underline exits toward the same side it entered. `transform` is cheaper than animating `width` and will not trigger layout.
+
+**Accessibility**
+
+- `<a>` uses `target="_blank" rel="noopener noreferrer"` for external destinations, plus visually hidden text such as `<span class="sr-only">(opens in a new tab)</span>`.
+- `<button>` always gets `type="button"`; icon-only buttons need `aria-label`.
+- Toggle buttons use `aria-pressed`; slide-jump buttons use `data-slide-index`; panel triggers use `aria-controls` + `aria-expanded`.
+- Keep a visible focus ring on every variant, on both dark and light themes.
+- Never invent link destinations; use only URLs the user supplied or you verified.
+
+```html
+<div class="slide-actions">
+    <a class="btn btn--primary" href="https://example.com/report" target="_blank" rel="noopener noreferrer">
+        Read the report<span class="sr-only"> (opens in a new tab)</span>
+    </a>
+    <button class="btn btn--secondary" type="button" data-slide-index="6">See the case study</button>
+    <a class="btn btn--link" href="#slide-9">Jump to next steps <span class="btn__arrow" aria-hidden="true">→</span></a>
+</div>
+```
+
+```javascript
+// Slide-jump buttons: one delegated handler covers every data-slide-index control.
+document.addEventListener('click', (event) => {
+    const trigger = event.target.closest('[data-slide-index]');
+    if (!trigger) return;
+    event.preventDefault();
+    presentation.showSlide(Number(trigger.dataset.slideIndex));
+});
+```
+
+#### Interactive widget kit
+
+Build widgets from the same token set as the buttons. Each widget is a small, self-contained component with its own state; do not let widget state leak across slides.
+
+Choose widgets that carry meaning:
+
+| Widget | Use it for | Required behavior |
+| --- | --- | --- |
+| Tabs | Parallel views of one topic (before/after, by audience, by region) | `role="tablist"`, arrow-key navigation, `aria-selected`, one panel visible |
+| Accordion | Optional depth under a claim | `aria-expanded` + `hidden` panel, keyboard toggles, optional single-open mode |
+| Comparison toggle | Two states of the same visual | `aria-pressed` switch, morph or cross-fade between states, no reflow |
+| Filter chips | Narrowing a data set or feature list | `aria-pressed`, updates counts, never hides the reset action |
+| Hotspots | Explaining a complex image or diagram | Numbered pins, popover with keyboard focus, one open at a time |
+| Stat counters | Making a key number land | Count on first reveal, `aria-live="off"`, final value in HTML for reduced motion and print |
+| Quote/definition cards | Revealing supporting detail | Flip-friendly container, no hover-only content |
+
+Tabs and accordions: implement roving focus correctly — only the current tab is in the tab order, `ArrowLeft`/`ArrowRight`/`Home`/`End` move selection, and the panel is linked with `aria-labelledby`.
+
+```html
+<div class="widget tabs" data-widget="tabs">
+    <div class="tabs__list" role="tablist" aria-label="Approach comparison">
+        <button class="tabs__tab" role="tab" id="tab-build" type="button"
+                aria-controls="panel-build" aria-selected="true">Build</button>
+        <button class="tabs__tab" role="tab" id="tab-buy" type="button"
+                aria-controls="panel-buy" aria-selected="false" tabindex="-1">Buy</button>
+        <span class="tabs__indicator" aria-hidden="true"></span>
+    </div>
+    <div class="tabs__panel" role="tabpanel" id="panel-build" aria-labelledby="tab-build">
+        Own the roadmap and the margin.
+    </div>
+    <div class="tabs__panel" role="tabpanel" id="panel-buy" aria-labelledby="tab-buy" hidden>
+        Move faster with a proven platform.
+    </div>
+</div>
+```
+
+```javascript
+class TabsWidget {
+    constructor(root) {
+        this.root = root;
+        this.tabs = [...root.querySelectorAll('[role="tab"]')];
+        this.panels = [...root.querySelectorAll('[role="tabpanel"]')];
+        this.indicator = root.querySelector('.tabs__indicator');
+
+        this.tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => this.select(index));
+            tab.addEventListener('keydown', (event) => {
+                const keys = { ArrowRight: 1, ArrowLeft: -1 };
+                if (event.key in keys) {
+                    event.preventDefault();
+                    this.select((index + keys[event.key] + this.tabs.length) % this.tabs.length, true);
+                }
+                if (event.key === 'Home') { event.preventDefault(); this.select(0, true); }
+                if (event.key === 'End') { event.preventDefault(); this.select(this.tabs.length - 1, true); }
+            });
+        });
+
+        this.select(0);
+    }
+
+    select(index, focus = false) {
+        this.tabs.forEach((tab, i) => {
+            const active = i === index;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            this.panels[i].hidden = !active;
+        });
+        if (focus) this.tabs[index].focus();
+        this.moveIndicator(this.tabs[index]);
+    }
+
+    moveIndicator(tab) {
+        if (!this.indicator) return;
+        // CSS transition keeps this dependency-free; GSAP Flip can replace it.
+        this.indicator.style.width = `${tab.offsetWidth}px`;
+        this.indicator.style.transform = `translateX(${tab.offsetLeft}px)`;
+    }
+}
+
+document.querySelectorAll('[data-widget="tabs"]').forEach((root) => new TabsWidget(root));
+```
+
+Widget rules:
+
+- Every widget works with keyboard, touch, and mouse; hover is never the only way to access content.
+- Interactive state never changes the slide stage size, pushes later content, or overlaps nearby elements.
+- Widgets that animate must show their final state immediately under reduced motion.
+- Reset or restore widget state when leaving and returning to a slide; a tab chosen on slide 4 must not silently change slide 7.
+- Do not nest more than two interactive layers (for example, tabs inside an accordion) on one slide.
+- Cap live regions. Use `aria-live="polite"` only for genuine status text, not for every filter change.
+
+#### GSAP morphing motion (optional)
+
+Use GSAP when the motion needs real morphing or physical settling that CSS handles poorly: a card expanding into a detail panel, a label swapping inside a button, an indicator sliding between tabs, an SVG path changing shape, or a number counting up.
+
+**Loading and fallback**
+
+```html
+<!-- Pin the version. Load at the end of <body> so the deck renders first. -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js" defer></script>
+```
+
+```javascript
+// Every GSAP feature must be guarded: CDN failure or reduced motion
+// leaves the deck in its complete, static, readable state.
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canAnimate = () => Boolean(window.gsap) && !reduceMotion;
+
+if (window.gsap && window.Flip) gsap.registerPlugin(Flip);
+```
+
+Rules:
+
+- GSAP never controls slide visibility, layout, or whether content exists. Visibility stays with `.active` / `.visible`; copy is always in the DOM.
+- Scope tweens to the deck with `gsap.context(..., deckRoot)` and call `context.revert()` when you rebuild a slide, so stale tweens do not fight the CSS transitions.
+- Animate `transform`, `opacity`, `filter`, and color only. Do not tween `width`, `height`, `top`, or `left`; use Flip for geometry changes.
+- Keep one timeline per slide entrance and kill it when the slide deactivates.
+- Pause or complete tweens for slides that are no longer active so they do not run off-screen.
+- Use `gsap.matchMedia()` for breakpoint and reduced-motion variants instead of duplicating templates.
+- Check the current GSAP license for any plugin you add; prefer core + Flip unless a plugin is clearly needed.
+
+**Morphing patterns**
+
+1. Button label swap — two stacked labels, morph between them with no layout shift:
+
+```javascript
+function morphButtonLabel(button, showSecond) {
+    if (!canAnimate()) {
+        button.querySelectorAll('.btn__labels > *')
+            .forEach((label, i) => { label.style.opacity = String((i === 1) === showSecond); });
+        return;
+    }
+    const labels = button.querySelectorAll('.btn__labels > *');
+    gsap.to(labels, {
+        yPercent: (i) => (i === (showSecond ? 0 : 1) ? -110 : 0),
+        opacity: (i) => (i === (showSecond ? 1 : 0) ? 1 : 0),
+        duration: 0.42,
+        ease: 'power3.inOut',
+        overwrite: 'auto'
+    });
+}
+```
+
+2. Card → detail morph with Flip (the panel stays in the DOM; only its geometry changes):
+
+```javascript
+function expandCard(card) {
+    if (!canAnimate()) { card.classList.toggle('is-expanded'); return; }
+    const state = Flip.getState(card, { props: 'borderRadius,padding' });
+    card.classList.toggle('is-expanded');
+    Flip.from(state, {
+        duration: 0.62,
+        ease: 'power3.inOut',
+        absolute: true,
+        nested: true,
+        prune: true,
+        onComplete: () => card.focus({ preventScroll: true })
+    });
+}
+```
+
+3. Tab indicator morph — slide and resize the pill instead of redrawing it:
+
+```javascript
+function morphIndicator(indicator, targetTab) {
+    if (!canAnimate()) {
+        indicator.style.width = `${targetTab.offsetWidth}px`;
+        indicator.style.transform = `translateX(${targetTab.offsetLeft}px)`;
+        return;
+    }
+    gsap.to(indicator, {
+        width: targetTab.offsetWidth,
+        x: targetTab.offsetLeft,
+        duration: 0.5,
+        ease: 'power3.out',
+        overwrite: 'auto'
+    });
+}
+```
+
+4. SVG path morph — keep both paths structurally compatible and tween the `d` attribute:
+
+```javascript
+function morphPath(path, toPath) {
+    if (!canAnimate()) { path.setAttribute('d', toPath.getAttribute('d')); return; }
+    gsap.to(path, {
+        attr: { d: toPath.getAttribute('d') },
+        duration: 0.7,
+        ease: 'power2.inOut'
+    });
+}
+```
+
+5. Counter — animate the value, keep the final number in the HTML:
+
+```javascript
+function countTo(element, value) {
+    if (!canAnimate()) { element.textContent = value.toLocaleString(); return; }
+    const state = { value: 0 };
+    gsap.to(state, {
+        value,
+        duration: 1.1,
+        ease: 'power2.out',
+        snap: { value: 1 },
+        onUpdate: () => { element.textContent = Math.round(state.value).toLocaleString(); }
+    });
+}
+```
+
+6. Emphasis settle — a short, damped scale on a single focal element (not every card):
+
+```javascript
+function settle(element) {
+    if (!canAnimate()) return;
+    gsap.fromTo(element,
+        { scale: 0.94 },
+        { scale: 1, duration: 0.7, ease: 'elastic.out(1, 0.55)', overwrite: 'auto' }
+    );
+}
+```
+
+**Reduced motion and print**
+
+```javascript
+const mm = gsap.matchMedia();
+mm.add('(prefers-reduced-motion: reduce)', () => {
+    gsap.globalTimeline.clear();
+    // Leave every element in its CSS final state; never hide content behind a tween.
+});
+```
+
+Under reduced motion, skip the tween entirely and apply the end state synchronously (as in the `canAnimate()` branches above). Under `@media print`, the deck is static anyway; ensure nothing depends on a completed GSAP animation to become visible.
 
 #### Invisible UI controls
 
@@ -553,6 +932,7 @@ If Phase 2 selected a bold template from `bold-template-pack`, read that one tem
 - When Node.js and Playwright are available, run `node scripts/preview-qa.mjs <deck.html-or-folder>` and inspect the generated contact sheet. Review every slide at 1920×1080 plus representative 1280×720 and phone-sized captures. Fix browser errors, missing local assets, clipping, and overlap before delivery. The automated warnings are prompts to inspect, not proof of visual defects.
 - Treat the report's accessibility findings as a preflight, not a complete WCAG audit. Fix errors such as missing document language/title, image alt attributes, unnamed controls, broken arrow-key slide navigation, or motion that remains active under reduced-motion settings. Review warnings for SVG naming, text under 18px, and low contrast; the contrast estimate only covers colors on identifiable opaque solid backgrounds, so check gradient, image, translucent, and layered backgrounds manually.
 - Review text size and contrast in context: small labels can be intentional, but body copy and key information must remain comfortably readable. Confirm captions, diagrams, and color-coded meaning are understandable without relying on color alone. Address warnings or record why an exception is appropriate before delivery.
+- For decks with widgets or GSAP: verify every tab, accordion, toggle, chip, hotspot, and counter by mouse, keyboard (Tab, Enter/Space, arrows, Home/End), and touch-sized viewport. Then reload with the GSAP script blocked and with reduced motion enabled; the deck must stay complete, readable, and navigable with no hidden content. Fix layout shift, focus loss, stuck state, or audio that keeps playing after navigation.
 - If Playwright is unavailable, open the deck in a browser and inspect every slide manually at presentation size and a phone viewport; do not skip visual verification.
 
 If Phase 2 selected a custom visual direction, define its fonts, palette, spacing rhythm, grid logic, and component grammar before generating. Apply the same system across the full deck, designing missing layouts from that system rather than switching to an unrelated preset or template.
@@ -565,7 +945,8 @@ If Phase 2 selected a custom visual direction, define its fonts, palette, spacin
 
 **Key requirements:**
 
-- Single self-contained HTML file, all CSS/JS inline
+- Single self-contained HTML file, all CSS/JS inline. The one exception is the optional GSAP CDN script pair, which must degrade cleanly.
+- Reuse one button system and one widget grammar across the deck; do not invent a new control style per slide.
 - Include the FULL contents of viewport-base.css in the `<style>` block
 - Use fonts from Fontshare or Google Fonts — never system fonts
 - Add detailed comments explaining each section
@@ -615,6 +996,7 @@ When the user requests changes after seeing a draft:
    - Navigation: Arrow keys, Space, swipe/tap if enabled
    - Review status: what was inspected, where the QA artifacts are, and any unresolved findings
    - How to customize: `:root` CSS variables for colors, font link for typography, `.reveal` class for animations
+   - Interactive elements: which widgets and button variants were used, which links are live, and that the controls are invisible until interaction; GSAP is optional and the deck also works without it
    - Inline text editing is available: Hover top-left corner or press E to enter edit mode, click any text to edit, Ctrl+S to save
    - Offer the natural post-draft actions: ask for revisions, edit text directly in the browser, or export/share
 
@@ -722,8 +1104,8 @@ This captures each slide as a screenshot and combines them into a PDF. Perfect f
 | [bold-template-pack/templates/*/preview.md](bold-template-pack/templates/) | Optional written style summaries for explicitly requested comparisons | Phase 2 only when useful |
 | [bold-template-pack/templates/*/design.md](bold-template-pack/templates/) | Full design recipe for the one selected bold template | Phase 3 before generation |
 | [viewport-base.css](viewport-base.css)             | Mandatory fixed-stage CSS — copy into every presentation             | Phase 3 (generation)      |
-| [html-template.md](html-template.md)               | HTML structure, JS features, code quality standards                  | Phase 3 (generation)      |
-| [animation-patterns.md](animation-patterns.md)     | CSS/JS animation snippets and effect-to-feeling guide                | Phase 3 (generation)      |
+| [html-template.md](html-template.md)               | HTML structure, button and widget system, GSAP layer, code quality standards | Phase 3 (generation)      |
+| [animation-patterns.md](animation-patterns.md)     | CSS/JS animation snippets, GSAP morph recipes, effect-to-feeling guide | Phase 3 (generation)      |
 | [scripts/extract-pptx.py](scripts/extract-pptx.py) | Python script for PPT content extraction                             | Phase 4 (conversion)      |
 | [scripts/deploy.sh](scripts/deploy.sh)             | Deploy slides to Vercel for instant sharing                          | Phase 6 (sharing)         |
 | [scripts/export-pdf.sh](scripts/export-pdf.sh)     | Export slides to PDF                                                 | Phase 6 (sharing)         |
